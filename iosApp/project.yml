@@ -1,0 +1,35 @@
+# Proyecto Xcode generado con XcodeGen (evita versionar el .pbxproj a mano):
+#   brew install xcodegen && cd iosApp && xcodegen && open iosApp.xcodeproj
+name: iosApp
+options:
+  bundleIdPrefix: org.stuvvion.commerce
+  deploymentTarget: { iOS: "16.0" }
+settings:
+  base:
+    # Definir por ambiente en un .xcconfig local o en CI; no hay secretos, solo URLs públicas.
+    STUVCOMMERCE_MANAGEMENT_URL: http://localhost:8080
+    STUVCOMMERCE_COMMERCE_URL: http://localhost:8081
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources: [iosApp]
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: StuvCommerce
+        UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
+        STUVCOMMERCE_MANAGEMENT_URL: $(STUVCOMMERCE_MANAGEMENT_URL)
+        STUVCOMMERCE_COMMERCE_URL: $(STUVCOMMERCE_COMMERCE_URL)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.stuvvion.commerce
+        OTHER_LDFLAGS: [-framework, SharedUI]
+        FRAMEWORK_SEARCH_PATHS: ["$(SRCROOT)/../sharedUI/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
+    preBuildScripts:
+      - name: Compile Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :sharedUI:embedAndSignAppleFrameworkForXcode
