@@ -23,6 +23,7 @@ import org.stuvvion.commerce.app.commerce.Payment
 import org.stuvvion.commerce.app.commerce.Product
 import org.stuvvion.commerce.app.commerce.formatMoney
 import org.stuvvion.commerce.app.core.ApiResult
+import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 import org.stuvvion.commerce.app.state.ProductsModel
@@ -41,7 +42,7 @@ fun OrderDialog(order: Order, onDismiss: () -> Unit) = AlertDialog(
     text = {
         DialogBody {
             Row(verticalAlignment = Alignment.CenterVertically) { Text(order.customerEmail, Modifier.weight(1f)); OrderStatus(order.status) }
-            Text(order.createdAt.take(16).replace('T', ' ') + " UTC", color = Brand.Muted, fontSize = 13.sp)
+            Text(localTime(order.createdAt), color = Brand.Muted, fontSize = 13.sp)
             HorizontalDivider(color = Brand.Border)
             order.lines.forEach { l ->
                 Row {

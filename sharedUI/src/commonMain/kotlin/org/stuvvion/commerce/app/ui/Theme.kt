@@ -28,6 +28,7 @@ object Brand {
     val DangerBg = Color(0xFFFEE2E2)
     val Neutral = Color(0xFF475569)
     val NeutralBg = Color(0xFFF1F5F9)
+    val Unfinished = Color(0xFF94A3B8)
 }
 
 private val colors = lightColorScheme(

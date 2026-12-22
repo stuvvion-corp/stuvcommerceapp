@@ -24,14 +24,16 @@ import org.stuvvion.commerce.app.AppContainer
 import org.stuvvion.commerce.app.auth.SessionState
 import org.stuvvion.commerce.app.auth.SessionUser
 
-enum class Section(val label: String, val icon: ImageVector) {
+enum class Section(val label: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
     Overview("Resumen", AppIcons.Overview), Orders("Pedidos", AppIcons.Orders), Products("Productos", AppIcons.Products),
-    Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments), Stores("Tiendas", AppIcons.Stores)
+    Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments), Stores("Tiendas", AppIcons.Stores),
+    Observability("Observabilidad", AppIcons.Observability, ownerOnly = true)
 }
 
 /** En móvil caben cuatro accesos directos; el resto va en "Más". */
-private val primarySections = Section.entries.take(4)
-private val moreSections = Section.entries.drop(4)
+private const val PRIMARY_SECTIONS = 4
+
+private fun sectionsFor(user: SessionUser) = Section.entries.filter { user.canWrite || !it.ownerOnly }
 
 /** Punto de entrada común de Android, iOS, escritorio y web. */
 @Composable
@@ -77,6 +79,8 @@ fun Shell(container: AppContainer, user: SessionUser) {
         container.customers.refresh(); container.payments.refresh()
         if (user.canWrite) container.payments.loadAccount()
     }
+    val sections = sectionsFor(user)
+    val moreSections = sections.drop(PRIMARY_SECTIONS)
     val snackbar = remember { SnackbarHostState() }
     Notices(container, snackbar)
 
@@ -93,6 +97,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                         Section.Customers -> CustomersScreen(container.customers, user.canWrite, compact)
                         Section.Payments -> PaymentsScreen(container.payments, user.canWrite, compact)
                         Section.Stores -> StoresScreen(container.stores, user.canWrite, compact)
+                        Section.Observability -> ObservabilityScreen(container.observability, compact)
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -104,7 +109,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 topBar = { CompactTopBar(user) { scope.launch { container.session.signOut() } } },
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
-                        primarySections.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Icon(s.icon, null) }, label = { Text(s.label, maxLines = 1) }) }
+                        sections.take(PRIMARY_SECTIONS).forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Icon(s.icon, null) }, label = { Text(s.label, maxLines = 1) }) }
                         var more by remember { mutableStateOf(false) }
                         NavigationBarItem(section in moreSections, { more = true }, label = { Text("Más") }, icon = {
                             Icon(AppIcons.More, null)
@@ -119,7 +124,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
             WidthClass.Medium -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
                 NavigationRail(containerColor = Brand.Sidebar, contentColor = Brand.SidebarText) {
                     Spacer(Modifier.height(12.dp)); Avatar(user.email ?: "S", 36.dp); Spacer(Modifier.height(12.dp))
-                    Section.entries.forEach { s ->
+                    sections.forEach { s ->
                         NavigationRailItem(s == section, { section = s }, icon = { Icon(s.icon, null, tint = Color.White) }, label = { Text(s.label, color = Brand.SidebarText) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Brand.SidebarSelected))
                     }
@@ -129,7 +134,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 content(Modifier.weight(1f))
             }
             WidthClass.Expanded -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-                Sidebar(section, { section = it }, user) { scope.launch { container.session.signOut() } }
+                Sidebar(sections, section, { section = it }, user) { scope.launch { container.session.signOut() } }
                 content(Modifier.weight(1f))
             }
         }
@@ -137,10 +142,10 @@ fun Shell(container: AppContainer, user: SessionUser) {
 }
 
 @Composable
-private fun Sidebar(current: Section, select: (Section) -> Unit, user: SessionUser, signOut: () -> Unit) {
+private fun Sidebar(sections: List<Section>, current: Section, select: (Section) -> Unit, user: SessionUser, signOut: () -> Unit) {
     Column(Modifier.fillMaxHeight().width(248.dp).background(Brand.Sidebar).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("StuvCommerce", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(8.dp, 6.dp, 8.dp, 18.dp))
-        Section.entries.forEach { s ->
+        sections.forEach { s ->
             val selected = s == current
             Row(
                 Modifier.fillMaxWidth().background(if (selected) Brand.SidebarSelected else Color.Transparent, RoundedCornerShape(8.dp)).clickable { select(s) }.padding(horizontal = 12.dp, vertical = 10.dp),
