@@ -84,7 +84,10 @@ fun StoresScreen(model: StoresModel, canWrite: Boolean, compact: Boolean) {
                     CellText(s.name, bold = true)
                     CellText("${s.code} · ${s.defaultCurrency} · ${s.defaultLocale}", muted = true)
                 }
-                StatusPill(if (s.active) "Activa" else "Inactiva", if (s.active) Tone.Success else Tone.Neutral)
+                Column(horizontalAlignment = Alignment.End) {
+                    StatusPill(if (s.active) "Activa" else "Inactiva", if (s.active) Tone.Success else Tone.Neutral)
+                    if (canWrite) TextButton(onClick = { scope.launch { model.setActive(s, !s.active) } }) { Text(if (s.active) "Desactivar" else "Activar") }
+                }
             }
         }
     }
@@ -99,7 +102,14 @@ fun StoresScreen(model: StoresModel, canWrite: Boolean, compact: Boolean) {
 fun ProductsScreen(model: ProductsModel, canWrite: Boolean, compact: Boolean) {
     val st by model.state.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
+    var stockOf by remember { mutableStateOf<Product?>(null) }
     val scope = rememberCoroutineScope()
+    val actions: @Composable (Product) -> Unit = { p ->
+        if (canWrite) Row {
+            TextButton(onClick = { stockOf = p }) { Text("Existencias") }
+            TextButton(onClick = { scope.launch { model.setActive(p, !p.active) } }) { Text(if (p.active) "Ocultar" else "Publicar") }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PageHeader("Productos", "${st.items.size} productos en el catálogo", compact) {
             if (canWrite) Button(onClick = { creating = true }) { Text("Nuevo producto") }
@@ -114,17 +124,21 @@ fun ProductsScreen(model: ProductsModel, canWrite: Boolean, compact: Boolean) {
                 TableColumn("SKU", 1.6f) { CellText(it.sku, muted = true) },
                 TableColumn("Precio", 1.6f) { CellText(formatMoney(it.priceCents, it.currency)) },
                 TableColumn("Estado", 1.4f) { StatusPill(if (it.active) "Publicado" else "Oculto", if (it.active) Tone.Success else Tone.Neutral) },
-                TableColumn("", 1.4f) { p -> if (canWrite) TextButton(onClick = { scope.launch { model.setActive(p, !p.active) } }) { Text(if (p.active) "Ocultar" else "Publicar") } },
+                TableColumn("", 2.6f) { p -> actions(p) },
             ),
             compact, key = { it.sku },
         ) { p ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Avatar(p.name, 40.dp)
-                Column(Modifier.weight(1f)) { CellText(p.name, bold = true); CellText("${p.sku} · ${formatMoney(p.priceCents, p.currency)}", muted = true) }
-                StatusPill(if (p.active) "Publicado" else "Oculto", if (p.active) Tone.Success else Tone.Neutral)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Avatar(p.name, 40.dp)
+                    Column(Modifier.weight(1f)) { CellText(p.name, bold = true); CellText("${p.sku} · ${formatMoney(p.priceCents, p.currency)}", muted = true) }
+                    StatusPill(if (p.active) "Publicado" else "Oculto", if (p.active) Tone.Success else Tone.Neutral)
+                }
+                actions(p)
             }
         }
     }
+    stockOf?.let { p -> StockDialog(model, p) { stockOf = null } }
     if (creating) FormDialog(
         title = "Nuevo producto",
         fields = listOf(Field("SKU"), Field("Nombre"), Field("Precio (ej. 12.50)"), Field("Moneda", "USD")),
@@ -145,26 +159,31 @@ fun OrdersScreen(model: OrdersModel, compact: Boolean) {
 }
 
 @Composable
-private fun OrdersTable(items: List<Order>, compact: Boolean) = AdaptiveTable(
-    items,
-    listOf(
-        TableColumn("Pedido", 1.4f) { o: Order -> CellText("#" + o.id.take(8), bold = true) },
-        TableColumn("Cliente", 3f) { o -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Avatar(o.customerEmail); CellText(o.customerEmail) } },
-        TableColumn("Fecha", 2f) { CellText(it.createdAt.take(16).replace('T', ' '), muted = true) },
-        TableColumn("Total", 1.6f) { CellText(formatMoney(it.totalCents, it.currency), bold = true) },
-        TableColumn("Estado", 1.4f) { OrderStatus(it.status) },
-    ),
-    compact, key = { it.id },
-) { o ->
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Avatar(o.customerEmail, 40.dp)
-        Column(Modifier.weight(1f)) { CellText(o.customerEmail, bold = true); CellText("#${o.id.take(8)} · ${formatMoney(o.totalCents, o.currency)}", muted = true) }
-        OrderStatus(o.status)
+private fun OrdersTable(items: List<Order>, compact: Boolean) {
+    var opened by remember { mutableStateOf<Order?>(null) }
+    opened?.let { OrderDialog(it) { opened = null } }
+    AdaptiveTable(
+        items,
+        listOf(
+            TableColumn("Pedido", 1.4f) { o: Order -> CellText("#" + o.id.take(8), bold = true) },
+            TableColumn("Cliente", 3f) { o -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Avatar(o.customerEmail); CellText(o.customerEmail) } },
+            TableColumn("Fecha", 2f) { CellText(it.createdAt.take(16).replace('T', ' '), muted = true) },
+            TableColumn("Total", 1.6f) { CellText(formatMoney(it.totalCents, it.currency), bold = true) },
+            TableColumn("Estado", 1.4f) { OrderStatus(it.status) },
+            TableColumn("", 1f) { o -> TextButton(onClick = { opened = o }) { Text("Ver") } },
+        ),
+        compact, key = { it.id },
+    ) { o ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Avatar(o.customerEmail, 40.dp)
+            Column(Modifier.weight(1f)) { CellText(o.customerEmail, bold = true); CellText("#${o.id.take(8)} · ${formatMoney(o.totalCents, o.currency)}", muted = true) }
+            Column(horizontalAlignment = Alignment.End) { OrderStatus(o.status); TextButton(onClick = { opened = o }) { Text("Ver") } }
+        }
     }
 }
 
 @Composable
-private fun OrderStatus(status: String) = when (status) {
+internal fun OrderStatus(status: String) = when (status) {
     "CONFIRMED" -> StatusPill("Confirmado", Tone.Success)
     "CANCELLED" -> StatusPill("Cancelado", Tone.Danger)
     else -> StatusPill("Pendiente", Tone.Accent)

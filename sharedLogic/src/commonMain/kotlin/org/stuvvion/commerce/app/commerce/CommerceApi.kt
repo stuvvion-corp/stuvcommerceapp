@@ -3,6 +3,7 @@ package org.stuvvion.commerce.app.commerce
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
@@ -34,8 +35,22 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun stock(sku: String): ApiResult<Stock> = call { get("$base/stock/$sku", it) }
     suspend fun setStock(sku: String, onHand: Long): ApiResult<Stock> = call { put("$base/stock/$sku", it) { json(SetStock(onHand)) } }
 
-    suspend fun orders(before: String? = null, limit: Int = 50): ApiResult<OrderPage> =
-        call { get("$base/orders", it) { parameter("limit", limit); if (before != null) parameter("before", before) } }
+    suspend fun orders(before: String? = null, limit: Int = 50, email: String? = null): ApiResult<OrderPage> =
+        call { get("$base/orders", it) { parameter("limit", limit); if (before != null) parameter("before", before); if (email != null) parameter("email", email) } }
+
+    suspend fun customers(before: String? = null, limit: Int = 50): ApiResult<CustomerPage> =
+        call { get("$base/customers", it) { parameter("limit", limit); if (before != null) parameter("before", before) } }
+    suspend fun customer(id: String): ApiResult<CustomerDetail> = call { get("$base/customers/$id", it) }
+    suspend fun updateCustomer(id: String, body: UpdateCustomer): ApiResult<Customer> = call { patch("$base/customers/$id", it) { json(body) } }
+    suspend fun eraseCustomer(id: String): ApiResult<Unit> = call { token -> http.delete("$base/customers/$id") { bearerAuth(token) } }
+
+    suspend fun payments(before: String? = null, limit: Int = 50): ApiResult<PaymentPage> =
+        call { get("$base/payments", it) { parameter("limit", limit); if (before != null) parameter("before", before) } }
+    suspend fun resolvePayment(id: String, body: ResolvePayment): ApiResult<Payment> = call { post("$base/payments/$id/resolve", it) { json(body) } }
+    suspend fun nuveiAccount(): ApiResult<NuveiAccount> = call { get("$base/payments/nuvei", it) }
+    suspend fun saveNuveiAccount(body: SaveNuveiAccount): ApiResult<NuveiAccount> = call { put("$base/payments/nuvei", it) { json(body) } }
+    /** URL que el comercio registra en Nuvei para recibir los avisos de pago. */
+    fun webhookUrl(account: NuveiAccount): String = config.commerce + account.webhookPath
 
     private fun HttpRequestBuilder.json(body: Any) { contentType(ContentType.Application.Json); setBody(body) }
 

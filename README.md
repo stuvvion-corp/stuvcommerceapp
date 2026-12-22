@@ -5,8 +5,10 @@ Aplicación del comerciante de **StuvCommerce** en **Kotlin Multiplatform + Comp
 ## Qué hace hoy
 - Inicio de sesión con la cuenta de cliente de STUVVION (Management, `POST /api/v1/tenant/auth/login`), refresco automático del token y cierre de sesión.
 - Resumen: ventas confirmadas, ticket promedio, pedidos, tiendas activas y productos publicados (calculado de los últimos 100 pedidos).
-- Pedidos: listado y búsqueda.
-- Productos: listado, búsqueda, alta y publicar/ocultar.
+- Pedidos: listado, búsqueda y detalle.
+- Productos: listado, búsqueda, alta, publicar/ocultar y existencias.
+- Clientes: listado, búsqueda, ficha con direcciones y pedidos, edición y borrado de datos personales.
+- Pagos: listado, resolución de cobros sin confirmar y conexión de la cuenta de Nuvei del comercio (la clave de servidor solo se escribe).
 - Tiendas (multi-store): listado, alta y activar/desactivar.
 - Permisos: las escrituras solo se ofrecen al rol `OWNER`; la autorización real la decide siempre el backend.
 
@@ -49,10 +51,10 @@ cd iosApp && xcodegen && open iosApp.xcodeproj      # iOS
 ```
 
 ## Requisitos del backend
-- StuvCommerce con CORS (`CORS_ALLOWED_ORIGINS`) para el origen de la web, **solo si** la web se sirve desde otro dominio. Hoy CORS en StuvCommerce está configurado solo para `/store/**`: la web necesita además CORS en `/api/v1/admin/**` o servirse detrás del mismo dominio vía Nginx.
+- StuvCommerce con CORS (`CORS_ALLOWED_ORIGINS`) para el origen de la web, **solo si** la web se sirve desde otro dominio. Cubre `/store/**` y `/api/**`.
 - Management debe emitir para el comerciante el JWT con `org_id` y `role` que StuvCommerce acepta (issuer de cliente).
 
 ## Pendiente
 - Almacenamiento seguro de tokens por plataforma (Keystore / Keychain / sesión del navegador). Hoy la sesión vive en memoria y se pide iniciar sesión al reabrir la app.
-- Detalle de pedido y de producto, edición de stock, claves de tienda, variantes, categorías y precios por tienda (según avance el backend).
-- Búsqueda y paginación en servidor (el API aún no expone filtros).
+- Detalle de producto, claves de tienda, variantes, categorías y precios por tienda (según avance el backend).
+- Búsqueda y paginación en servidor.

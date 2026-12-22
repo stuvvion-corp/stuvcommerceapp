@@ -24,8 +24,13 @@ import org.stuvvion.commerce.app.auth.SessionState
 import org.stuvvion.commerce.app.auth.SessionUser
 
 enum class Section(val label: String, val glyph: String) {
-    Overview("Resumen", "◎"), Orders("Pedidos", "▤"), Products("Productos", "▦"), Stores("Tiendas", "⌂")
+    Overview("Resumen", "◎"), Orders("Pedidos", "▤"), Products("Productos", "▦"),
+    Customers("Clientes", "☺"), Payments("Pagos", "$"), Stores("Tiendas", "⌂")
 }
+
+/** En móvil caben cuatro accesos directos; el resto va en "Más". */
+private val primarySections = Section.entries.take(4)
+private val moreSections = Section.entries.drop(4)
 
 /** Punto de entrada común de Android, iOS, escritorio y web. */
 @Composable
@@ -67,7 +72,10 @@ fun LoginScreen(container: AppContainer, message: String?, busy: Boolean) {
 fun Shell(container: AppContainer, user: SessionUser) {
     var section by remember { mutableStateOf(Section.Overview) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(user.organizationId) { container.orders.refresh(); container.stores.refresh(); container.products.refresh() }
+    LaunchedEffect(user.organizationId) { container.orders.refresh(); container.stores.refresh(); container.products.refresh()
+        container.customers.refresh(); container.payments.refresh()
+        if (user.canWrite) container.payments.loadAccount()
+    }
     val snackbar = remember { SnackbarHostState() }
     Notices(container, snackbar)
 
@@ -81,6 +89,8 @@ fun Shell(container: AppContainer, user: SessionUser) {
                         Section.Overview -> OverviewScreen(container.orders, container.stores, container.products, compact)
                         Section.Orders -> OrdersScreen(container.orders, compact)
                         Section.Products -> ProductsScreen(container.products, user.canWrite, compact)
+                        Section.Customers -> CustomersScreen(container.customers, user.canWrite, compact)
+                        Section.Payments -> PaymentsScreen(container.payments, user.canWrite, compact)
                         Section.Stores -> StoresScreen(container.stores, user.canWrite, compact)
                     }
                     Spacer(Modifier.height(24.dp))
@@ -93,7 +103,14 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 topBar = { CompactTopBar(user) { scope.launch { container.session.signOut() } } },
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
-                        Section.entries.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Text(s.glyph, fontSize = 18.sp) }, label = { Text(s.label) }) }
+                        primarySections.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Text(s.glyph, fontSize = 18.sp) }, label = { Text(s.label, maxLines = 1) }) }
+                        var more by remember { mutableStateOf(false) }
+                        NavigationBarItem(section in moreSections, { more = true }, label = { Text("Más") }, icon = {
+                            Text("⋯", fontSize = 18.sp)
+                            DropdownMenu(more, { more = false }) {
+                                moreSections.forEach { s -> DropdownMenuItem({ Text(s.label) }, onClick = { section = s; more = false }) }
+                            }
+                        })
                     }
                 },
                 containerColor = Brand.Canvas,
@@ -154,11 +171,11 @@ private fun CompactTopBar(user: SessionUser, signOut: () -> Unit) {
     }
 }
 
-/** Mensajes de confirmación de las escrituras (tiendas y productos) en un único SnackbarHost. */
+/** Mensajes de confirmación de las escrituras en un único SnackbarHost. */
 @Composable
 private fun Notices(container: AppContainer, host: SnackbarHostState) {
-    val stores by container.stores.state.collectAsStateWithLifecycle()
-    val products by container.products.state.collectAsStateWithLifecycle()
-    LaunchedEffect(stores.notice) { stores.notice?.let { host.showSnackbar(it); container.stores.dismissNotice() } }
-    LaunchedEffect(products.notice) { products.notice?.let { host.showSnackbar(it); container.products.dismissNotice() } }
+    listOf(container.stores, container.products, container.customers, container.payments).forEach { model ->
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(state.notice) { state.notice?.let { host.showSnackbar(it); model.dismissNotice() } }
+    }
 }
