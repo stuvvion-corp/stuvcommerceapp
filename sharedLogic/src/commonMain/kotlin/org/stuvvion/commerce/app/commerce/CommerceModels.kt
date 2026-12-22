@@ -47,6 +47,49 @@ data class Order(
 @Serializable
 data class OrderPage(val items: List<Order>, val nextBefore: String? = null)
 
+@Serializable
+data class Customer(val id: String, val email: String, val name: String, val phone: String? = null, val hasAccount: Boolean, val createdAt: String)
+
+@Serializable
+data class CustomerPage(val items: List<Customer>, val nextBefore: String? = null)
+
+@Serializable
+data class CustomerAddress(val id: String, val label: String, val recipient: String, val line1: String, val city: String, val postalCode: String, val country: String, val isDefault: Boolean)
+
+@Serializable
+data class CustomerDetail(val customer: Customer, val addresses: List<CustomerAddress>)
+
+@Serializable
+data class UpdateCustomer(val name: String? = null, val phone: String? = null)
+
+/** `PENDING` con `sent` = Nuvei no confirmó si cobró. `REVIEW` = cobró algo que no cuadra con el pedido. */
+@Serializable
+data class Payment(
+    val id: String, val checkoutId: String, val orderId: String, val amountCents: Long, val currency: String, val status: String,
+    val sent: Boolean, val transactionId: String? = null, val detail: String? = null, val createdAt: String,
+) {
+    val unconfirmed: Boolean get() = status == "PENDING" && sent
+    val needsAttention: Boolean get() = unconfirmed || status == "REVIEW"
+}
+
+@Serializable
+data class PaymentPage(val items: List<Payment>, val nextBefore: String? = null)
+
+@Serializable
+data class ResolvePayment(val transactionId: String? = null)
+
+/** Cuenta de Nuvei del comercio. La clave de servidor nunca vuelve del API. */
+@Serializable
+data class NuveiAccount(
+    val configured: Boolean, val environment: String? = null, val appCode: String? = null, val clientAppCode: String? = null, val clientAppKey: String? = null,
+    val vatPercent: Double? = null, val enabled: Boolean = false, val webhookPath: String,
+)
+
+@Serializable
+data class SaveNuveiAccount(
+    val environment: String, val appCode: String, val appKey: String? = null, val clientAppCode: String, val clientAppKey: String, val vatPercent: Double, val enabled: Boolean,
+)
+
 /** Formato de importes sin coma flotante: 123456 USD → "USD 1,234.56". */
 fun formatMoney(cents: Long, currency: String): String {
     val sign = if (cents < 0) "-" else ""

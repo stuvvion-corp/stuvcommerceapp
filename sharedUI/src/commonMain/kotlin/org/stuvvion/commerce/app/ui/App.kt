@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -23,9 +24,14 @@ import org.stuvvion.commerce.app.AppContainer
 import org.stuvvion.commerce.app.auth.SessionState
 import org.stuvvion.commerce.app.auth.SessionUser
 
-enum class Section(val label: String, val glyph: String) {
-    Overview("Resumen", "◎"), Orders("Pedidos", "▤"), Products("Productos", "▦"), Stores("Tiendas", "⌂")
+enum class Section(val label: String, val icon: ImageVector) {
+    Overview("Resumen", AppIcons.Overview), Orders("Pedidos", AppIcons.Orders), Products("Productos", AppIcons.Products),
+    Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments), Stores("Tiendas", AppIcons.Stores)
 }
+
+/** En móvil caben cuatro accesos directos; el resto va en "Más". */
+private val primarySections = Section.entries.take(4)
+private val moreSections = Section.entries.drop(4)
 
 /** Punto de entrada común de Android, iOS, escritorio y web. */
 @Composable
@@ -67,7 +73,10 @@ fun LoginScreen(container: AppContainer, message: String?, busy: Boolean) {
 fun Shell(container: AppContainer, user: SessionUser) {
     var section by remember { mutableStateOf(Section.Overview) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(user.organizationId) { container.orders.refresh(); container.stores.refresh(); container.products.refresh() }
+    LaunchedEffect(user.organizationId) { container.orders.refresh(); container.stores.refresh(); container.products.refresh()
+        container.customers.refresh(); container.payments.refresh()
+        if (user.canWrite) container.payments.loadAccount()
+    }
     val snackbar = remember { SnackbarHostState() }
     Notices(container, snackbar)
 
@@ -81,6 +90,8 @@ fun Shell(container: AppContainer, user: SessionUser) {
                         Section.Overview -> OverviewScreen(container.orders, container.stores, container.products, compact)
                         Section.Orders -> OrdersScreen(container.orders, compact)
                         Section.Products -> ProductsScreen(container.products, user.canWrite, compact)
+                        Section.Customers -> CustomersScreen(container.customers, user.canWrite, compact)
+                        Section.Payments -> PaymentsScreen(container.payments, user.canWrite, compact)
                         Section.Stores -> StoresScreen(container.stores, user.canWrite, compact)
                     }
                     Spacer(Modifier.height(24.dp))
@@ -93,7 +104,14 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 topBar = { CompactTopBar(user) { scope.launch { container.session.signOut() } } },
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
-                        Section.entries.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Text(s.glyph, fontSize = 18.sp) }, label = { Text(s.label) }) }
+                        primarySections.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Icon(s.icon, null) }, label = { Text(s.label, maxLines = 1) }) }
+                        var more by remember { mutableStateOf(false) }
+                        NavigationBarItem(section in moreSections, { more = true }, label = { Text("Más") }, icon = {
+                            Icon(AppIcons.More, null)
+                            DropdownMenu(more, { more = false }) {
+                                moreSections.forEach { s -> DropdownMenuItem({ Text(s.label) }, onClick = { section = s; more = false }) }
+                            }
+                        })
                     }
                 },
                 containerColor = Brand.Canvas,
@@ -102,7 +120,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 NavigationRail(containerColor = Brand.Sidebar, contentColor = Brand.SidebarText) {
                     Spacer(Modifier.height(12.dp)); Avatar(user.email ?: "S", 36.dp); Spacer(Modifier.height(12.dp))
                     Section.entries.forEach { s ->
-                        NavigationRailItem(s == section, { section = s }, icon = { Text(s.glyph, fontSize = 18.sp, color = Color.White) }, label = { Text(s.label, color = Brand.SidebarText) },
+                        NavigationRailItem(s == section, { section = s }, icon = { Icon(s.icon, null, tint = Color.White) }, label = { Text(s.label, color = Brand.SidebarText) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Brand.SidebarSelected))
                     }
                     Spacer(Modifier.weight(1f))
@@ -128,7 +146,7 @@ private fun Sidebar(current: Section, select: (Section) -> Unit, user: SessionUs
                 Modifier.fillMaxWidth().background(if (selected) Brand.SidebarSelected else Color.Transparent, RoundedCornerShape(8.dp)).clickable { select(s) }.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(s.glyph, color = if (selected) Color.White else Brand.SidebarText)
+                Icon(s.icon, null, Modifier.size(20.dp), tint = if (selected) Color.White else Brand.SidebarText)
                 Text(s.label, color = if (selected) Color.White else Brand.SidebarText, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
             }
         }
@@ -154,11 +172,11 @@ private fun CompactTopBar(user: SessionUser, signOut: () -> Unit) {
     }
 }
 
-/** Mensajes de confirmación de las escrituras (tiendas y productos) en un único SnackbarHost. */
+/** Mensajes de confirmación de las escrituras en un único SnackbarHost. */
 @Composable
 private fun Notices(container: AppContainer, host: SnackbarHostState) {
-    val stores by container.stores.state.collectAsStateWithLifecycle()
-    val products by container.products.state.collectAsStateWithLifecycle()
-    LaunchedEffect(stores.notice) { stores.notice?.let { host.showSnackbar(it); container.stores.dismissNotice() } }
-    LaunchedEffect(products.notice) { products.notice?.let { host.showSnackbar(it); container.products.dismissNotice() } }
+    listOf(container.stores, container.products, container.customers, container.payments).forEach { model ->
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(state.notice) { state.notice?.let { host.showSnackbar(it); model.dismissNotice() } }
+    }
 }
