@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -23,9 +24,9 @@ import org.stuvvion.commerce.app.AppContainer
 import org.stuvvion.commerce.app.auth.SessionState
 import org.stuvvion.commerce.app.auth.SessionUser
 
-enum class Section(val label: String, val glyph: String) {
-    Overview("Resumen", "◎"), Orders("Pedidos", "▤"), Products("Productos", "▦"),
-    Customers("Clientes", "☺"), Payments("Pagos", "$"), Stores("Tiendas", "⌂")
+enum class Section(val label: String, val icon: ImageVector) {
+    Overview("Resumen", AppIcons.Overview), Orders("Pedidos", AppIcons.Orders), Products("Productos", AppIcons.Products),
+    Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments), Stores("Tiendas", AppIcons.Stores)
 }
 
 /** En móvil caben cuatro accesos directos; el resto va en "Más". */
@@ -103,10 +104,10 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 topBar = { CompactTopBar(user) { scope.launch { container.session.signOut() } } },
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
-                        primarySections.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Text(s.glyph, fontSize = 18.sp) }, label = { Text(s.label, maxLines = 1) }) }
+                        primarySections.forEach { s -> NavigationBarItem(s == section, { section = s }, icon = { Icon(s.icon, null) }, label = { Text(s.label, maxLines = 1) }) }
                         var more by remember { mutableStateOf(false) }
                         NavigationBarItem(section in moreSections, { more = true }, label = { Text("Más") }, icon = {
-                            Text("⋯", fontSize = 18.sp)
+                            Icon(AppIcons.More, null)
                             DropdownMenu(more, { more = false }) {
                                 moreSections.forEach { s -> DropdownMenuItem({ Text(s.label) }, onClick = { section = s; more = false }) }
                             }
@@ -119,7 +120,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 NavigationRail(containerColor = Brand.Sidebar, contentColor = Brand.SidebarText) {
                     Spacer(Modifier.height(12.dp)); Avatar(user.email ?: "S", 36.dp); Spacer(Modifier.height(12.dp))
                     Section.entries.forEach { s ->
-                        NavigationRailItem(s == section, { section = s }, icon = { Text(s.glyph, fontSize = 18.sp, color = Color.White) }, label = { Text(s.label, color = Brand.SidebarText) },
+                        NavigationRailItem(s == section, { section = s }, icon = { Icon(s.icon, null, tint = Color.White) }, label = { Text(s.label, color = Brand.SidebarText) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Brand.SidebarSelected))
                     }
                     Spacer(Modifier.weight(1f))
@@ -145,7 +146,7 @@ private fun Sidebar(current: Section, select: (Section) -> Unit, user: SessionUs
                 Modifier.fillMaxWidth().background(if (selected) Brand.SidebarSelected else Color.Transparent, RoundedCornerShape(8.dp)).clickable { select(s) }.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(s.glyph, color = if (selected) Color.White else Brand.SidebarText)
+                Icon(s.icon, null, Modifier.size(20.dp), tint = if (selected) Color.White else Brand.SidebarText)
                 Text(s.label, color = if (selected) Color.White else Brand.SidebarText, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
             }
         }

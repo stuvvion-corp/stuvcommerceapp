@@ -17,8 +17,10 @@ object Brand {
     val SidebarSelected = Color(0xFF1E293B)
     val SidebarText = Color(0xFFCBD5E1)
     val Accent = Color(0xFF4F46E5)
+    val AccentBg = Color(0xFFE0E7FF)
     val Canvas = Color(0xFFF6F7FB)
     val Border = Color(0xFFE4E7EE)
+    val FieldBorder = Color(0xFFCBD5E1)
     val Muted = Color(0xFF64748B)
     val Success = Color(0xFF15803D)
     val SuccessBg = Color(0xFFDCFCE7)
@@ -30,8 +32,10 @@ object Brand {
 
 private val colors = lightColorScheme(
     primary = Brand.Accent, onPrimary = Color.White,
+    secondaryContainer = Brand.AccentBg, onSecondaryContainer = Brand.Accent,
     background = Brand.Canvas, surface = Color.White, onSurface = Color(0xFF0F172A),
-    surfaceVariant = Brand.NeutralBg, onSurfaceVariant = Brand.Muted, outline = Brand.Border,
+    surfaceVariant = Brand.NeutralBg, onSurfaceVariant = Brand.Muted, outline = Brand.FieldBorder, outlineVariant = Brand.Border,
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Brand.NeutralBg,
     error = Brand.Danger,
 )
 
