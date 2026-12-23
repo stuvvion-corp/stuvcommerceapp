@@ -14,12 +14,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stuvvion.commerce.app.commerce.Discount
 import org.stuvvion.commerce.app.commerce.DiscountKind
 import org.stuvvion.commerce.app.commerce.ShippingRate
+import org.stuvvion.commerce.app.commerce.Store
 import org.stuvvion.commerce.app.commerce.StoreKey
 import org.stuvvion.commerce.app.commerce.formatMoney
 import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.DiscountDraft
 import org.stuvvion.commerce.app.state.DiscountState
 import org.stuvvion.commerce.app.state.DiscountsModel
+import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.ShippingModel
 import org.stuvvion.commerce.app.state.ShippingRateDraft
 import org.stuvvion.commerce.app.state.StoreKeysModel
@@ -150,7 +152,7 @@ private fun DiscountDialog(model: DiscountsModel, discount: Discount?, initial: 
 
 /** Claves con las que un sitio web o StuvGraph leen el catálogo. */
 @Composable
-fun StoreKeysPanel(model: StoreKeysModel, canWrite: Boolean) {
+fun StoreKeysPanel(model: StoreKeysModel, stores: List<Store>, canWrite: Boolean) {
     val st by model.state.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     var created by remember { mutableStateOf<String?>(null) }
@@ -167,7 +169,11 @@ fun StoreKeysPanel(model: StoreKeysModel, canWrite: Boolean) {
     }
     if (creating) {
         var label by remember { mutableStateOf("") }
-        WriteDialog("Nueva clave de tienda", { creating = false }, onSubmit = { model.create(label) { created = it.key } }) { Input(label, { label = it }, "Para qué es (ej. Sitio web)") }
+        var store by remember { mutableStateOf(stores.firstOrNull()?.id) }
+        WriteDialog("Nueva clave de tienda", { creating = false }, onSubmit = { model.create(label, store) { created = it.key } }) {
+            Input(label, { label = it }, "Para qué es (ej. Sitio web)")
+            if (stores.size > 1) Choice("Tienda", stores.map { it.id to it.name }, store) { store = it }
+        }
     }
     created?.let { key ->
         AlertDialog(
@@ -178,4 +184,34 @@ fun StoreKeysPanel(model: StoreKeysModel, canWrite: Boolean) {
         )
     }
     revoking?.let { k -> ConfirmDialog(DangerAction("Anular clave", "¿Anular «${k.label}»?", "Los sitios que la usan dejarán de mostrar tus productos y de vender.") { model.revoke(k) }, { revoking = null }, { revoking = null }) }
+}
+
+@Composable
+fun MailPanel(model: MailModel, canWrite: Boolean) {
+    val saved by model.state.collectAsStateWithLifecycle()
+    var error by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    LaunchedEffect(model) { error = model.load() }
+    FormSection("Correos de los pedidos", "El comprador recibe un correo cuando pagó, cuando envías su pedido, cuando llega y si lo reembolsas. Tú recibes uno por cada pedido nuevo.") {
+        ErrorText(error)
+        saved?.let { s ->
+            if (!s.available) Text("El servidor de StuvCommerce todavía no tiene configurado el envío de correos.", color = Brand.Danger, fontSize = 13.sp)
+            CellText("A tus compradores: ${if (s.customerEmails) "sí" else "no"}")
+            CellText("A ti: ${if (!s.merchantEmails) "no" else s.contactEmail ?: "falta tu correo"}")
+            if (canWrite) OutlinedButton(onClick = { editing = true }) { Text("Editar") }
+        }
+    }
+    val s = saved
+    if (editing && s != null) {
+        var email by remember { mutableStateOf(s.contactEmail.orEmpty()) }
+        var name by remember { mutableStateOf(s.senderName.orEmpty()) }
+        var customers by remember { mutableStateOf(s.customerEmails) }
+        var merchant by remember { mutableStateOf(s.merchantEmails) }
+        WriteDialog("Correos de los pedidos", { editing = false }, onSubmit = { model.save(email, name, customers, merchant) }) {
+            Input(email, { email = it }, "Tu correo", keyboard = KeyboardType.Email, help = "Tus compradores te responden aquí")
+            Input(name, { name = it }, "Nombre del remitente", help = "Vacío: el nombre de tu tienda")
+            Toggle("Avisar al comprador", if (customers) "Recibe el estado de su pedido" else "No recibe ningún correo", customers) { customers = it }
+            Toggle("Avisarme de los pedidos nuevos", if (merchant) "Te llega un correo por cada compra" else "No te llega ninguno", merchant) { merchant = it }
+        }
+    }
 }

@@ -30,6 +30,7 @@ import org.stuvvion.commerce.app.core.AppJson
 import org.stuvvion.commerce.app.state.DiscountDraft
 import org.stuvvion.commerce.app.state.DiscountState
 import org.stuvvion.commerce.app.state.DiscountsModel
+import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.OptionDraft
 import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.ProductDraft
@@ -163,13 +164,29 @@ class CatalogAndSellingTest {
         }
         val model = StoreKeysModel(api, backgroundScope)
         var key = ""
-        assertEquals("Escribe para qué es la clave", model.create(" ") {})
-        assertNull(model.create("Sitio") { key = it.key })
+        assertEquals("Escribe para qué es la clave", model.create(" ", null) {})
+        assertNull(model.create("Sitio", "s1") { key = it.key })
         assertEquals("sck_abc", key)
         val listed = model.state.first { it.items.isNotEmpty() }.items
         assertEquals(listOf("k2"), listed.map { it.id })
         assertNull(model.revoke(listed.single()))
         assertTrue(api.storeKeys() is ApiResult.Ok)
         assertEquals(ProductStatus.DRAFT, ProductDraft().status)
+    }
+
+    @Test fun mailSettingsAreCheckedBeforeSaving() = runTest {
+        var sent = ""
+        val model = MailModel(api { r ->
+            if (r.method == HttpMethod.Put) sent = r.text
+            json("""{"available":true,"contactEmail":${if (sent.isEmpty()) "null" else "\"yo@tienda.ec\""},"senderName":null,"customerEmails":true,"merchantEmails":true}""")
+        })
+        assertNull(model.load())
+        assertEquals("Escribe tu correo para recibir los pedidos nuevos", model.save("", "", true, true))
+        assertEquals("El correo de contacto no es válido", model.save("yo@tienda", "", true, true))
+        assertEquals("El nombre no puede llevar comillas ni los signos < >", model.save("yo@tienda.ec", "Mi <tienda>", true, true))
+        assertEquals("", sent)
+        assertNull(model.save(" yo@tienda.ec ", " ", true, true))
+        assertTrue("\"contactEmail\":\"yo@tienda.ec\"" in sent && "\"customerEmails\":true" in sent, sent)
+        assertEquals("yo@tienda.ec", model.state.value?.contactEmail)
     }
 }

@@ -33,8 +33,15 @@ data class SaveDiscount(
 data class StoreKey(val id: String, val label: String, val storeId: String? = null, val createdAt: String, val revokedAt: String? = null)
 
 @Serializable
-data class CreateStoreKey(val label: String)
+data class CreateStoreKey(val label: String, val storeId: String? = null)
 
 /** `key` llega una sola vez, al crearla. */
 @Serializable
 data class CreatedStoreKey(val id: String, val label: String, val key: String)
+
+/** [available] es false si el servidor no tiene proveedor de correo: no se envía nada. */
+@Serializable
+data class MailSettings(val available: Boolean, val contactEmail: String? = null, val senderName: String? = null, val customerEmails: Boolean = true, val merchantEmails: Boolean = true)
+
+@Serializable
+data class SaveMailSettings(val contactEmail: String?, val senderName: String?, val customerEmails: Boolean, val merchantEmails: Boolean)

@@ -47,7 +47,9 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun saveDiscount(id: String, body: SaveDiscount): ApiResult<Discount> = call { put("$base/discounts/$id", it) { json(body) } }
 
     suspend fun storeKeys(): ApiResult<List<StoreKey>> = call { get("$base/store-keys", it) }
-    suspend fun createStoreKey(label: String): ApiResult<CreatedStoreKey> = call { post("$base/store-keys", it) { json(CreateStoreKey(label)) } }
+    suspend fun createStoreKey(label: String, storeId: String?): ApiResult<CreatedStoreKey> = call { post("$base/store-keys", it) { json(CreateStoreKey(label, storeId)) } }
+    suspend fun mailSettings(): ApiResult<MailSettings> = call { get("$base/mail-settings", it) }
+    suspend fun saveMailSettings(body: SaveMailSettings): ApiResult<MailSettings> = call { put("$base/mail-settings", it) { json(body) } }
     suspend fun revokeStoreKey(id: String): ApiResult<Unit> = call { token -> http.delete("$base/store-keys/$id") { bearerAuth(token) } }
 
     suspend fun stock(sku: String): ApiResult<Stock> = call { get("$base/stock/$sku", it) }

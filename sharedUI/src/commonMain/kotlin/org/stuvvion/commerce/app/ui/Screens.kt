@@ -14,6 +14,7 @@ import org.stuvvion.commerce.app.commerce.Order
 import org.stuvvion.commerce.app.commerce.Store
 import org.stuvvion.commerce.app.commerce.formatMoney
 import org.stuvvion.commerce.app.core.localTime
+import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.StoreKeysModel
 import org.stuvvion.commerce.app.state.StoresModel
@@ -54,7 +55,7 @@ fun OverviewScreen(orders: OrdersModel, stores: StoresModel, canWrite: Boolean, 
 }
 
 @Composable
-fun StoresScreen(model: StoresModel, keys: StoreKeysModel, canWrite: Boolean, compact: Boolean) {
+fun StoresScreen(model: StoresModel, keys: StoreKeysModel, mail: MailModel, canWrite: Boolean, compact: Boolean) {
     val st by model.state.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -89,7 +90,8 @@ fun StoresScreen(model: StoresModel, keys: StoreKeysModel, canWrite: Boolean, co
                 }
             }
         }
-        StoreKeysPanel(keys, canWrite)
+        MailPanel(mail, canWrite)
+        StoreKeysPanel(keys, st.items.filter { it.active }, canWrite)
     }
     if (creating) FormDialog(
         title = "Nueva tienda",
