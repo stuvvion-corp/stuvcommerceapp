@@ -45,3 +45,17 @@ data class MailSettings(val available: Boolean, val contactEmail: String? = null
 
 @Serializable
 data class SaveMailSettings(val contactEmail: String?, val senderName: String?, val customerEmails: Boolean, val merchantEmails: Boolean)
+
+/** Factura electrónica de los pedidos. [available] es false si el servidor no está conectado con Facturación. */
+@Serializable
+data class InvoicingSettings(val available: Boolean, val enabled: Boolean = false, val emissionPointId: String? = null, val vatPercent: Int = 15)
+
+@Serializable
+data class SaveInvoicing(val enabled: Boolean, val emissionPointId: String?, val vatPercent: Int)
+
+@Serializable
+data class EmissionPoint(val id: String, val label: String)
+
+/** [status]: PENDING, SENT, AUTHORIZED, REJECTED o CANCELLED. */
+@Serializable
+data class OrderInvoice(val status: String, val accessKey: String? = null, val error: String? = null, val creditNoteNeeded: Boolean = false)

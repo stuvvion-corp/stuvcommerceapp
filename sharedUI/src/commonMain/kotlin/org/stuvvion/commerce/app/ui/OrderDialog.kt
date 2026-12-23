@@ -11,8 +11,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.stuvvion.commerce.app.commerce.Order
+import org.stuvvion.commerce.app.commerce.OrderInvoice
 import org.stuvvion.commerce.app.commerce.Shipment
 import org.stuvvion.commerce.app.commerce.formatMoney
+import org.stuvvion.commerce.app.core.ApiResult
 import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.OrdersModel
 
@@ -56,6 +58,7 @@ fun OrderDialog(model: OrdersModel, order: Order, canWrite: Boolean, onDismiss: 
                     HorizontalDivider(color = Brand.Border)
                     ShipmentInfo(shipment)
                 }
+                InvoiceInfo(model, order, canWrite)
                 if (canShip) {
                     Input(carrier, { carrier = it }, "Transportista")
                     Input(tracking, { tracking = it }, "Número de guía")
@@ -69,6 +72,36 @@ fun OrderDialog(model: OrdersModel, order: Order, canWrite: Boolean, onDismiss: 
         confirmButton = { if (canShip) Button(onClick = { ship(false) }, enabled = !busy) { Text(if (busy) "Guardando…" else if (shipment.status == "CREATED") "Marcar como enviado" else "Guardar envío") } },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cerrar") } },
     )
+}
+
+@Composable
+private fun InvoiceInfo(model: OrdersModel, order: Order, canWrite: Boolean) {
+    var invoice by remember(order.id) { mutableStateOf<OrderInvoice?>(null) }
+    var error by remember(order.id) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    fun show(r: ApiResult<OrderInvoice?>) = when (r) {
+        is ApiResult.Ok -> { invoice = r.value; error = null }
+        is ApiResult.Failure -> error = r.error.userMessage()
+    }
+    LaunchedEffect(order.id) { show(model.invoice(order)) }
+    ErrorText(error)
+    val i = invoice ?: return
+    HorizontalDivider(color = Brand.Border)
+    Text("Factura electrónica", fontWeight = FontWeight.SemiBold)
+    Text(
+        when (i.status) {
+            "AUTHORIZED" -> "Autorizada por el SRI y enviada al comprador"
+            "SENT" -> "Enviada, esperando la autorización del SRI"
+            "REJECTED" -> "No se pudo emitir"
+            "CANCELLED" -> "Anulada antes de emitirse"
+            else -> "En cola para emitirse"
+        },
+        fontSize = 13.sp,
+    )
+    i.accessKey?.let { SelectionContainer { Text("Clave de acceso: $it", color = Brand.Muted, fontSize = 13.sp) } }
+    if (i.status == "REJECTED" || i.status == "PENDING") i.error?.let { Text(it, color = Brand.Danger, fontSize = 13.sp) }
+    if (i.creditNoteNeeded) Text("Se reembolsó: emite la nota de crédito en Facturación.", color = Brand.Danger, fontSize = 13.sp)
+    if (canWrite && i.status == "REJECTED") OutlinedButton(onClick = { scope.launch { show(model.retryInvoice(order)) } }) { Text("Reintentar factura") }
 }
 
 @Composable

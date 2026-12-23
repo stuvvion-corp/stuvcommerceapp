@@ -18,6 +18,7 @@ import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 import org.stuvvion.commerce.app.state.ProductsModel
 import org.stuvvion.commerce.app.state.ShippingModel
+import org.stuvvion.commerce.app.state.InvoicingModel
 import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.StoreKeysModel
 import org.stuvvion.commerce.app.state.StoresModel
@@ -38,6 +39,7 @@ class AppContainer(
     val discounts = DiscountsModel(api, scope)
     val storeKeys = StoreKeysModel(api, scope)
     val mail = MailModel(api)
+    val invoicing = InvoicingModel(api)
     val orders = OrdersModel(api, scope)
     val customers = CustomersModel(api, scope)
     val payments = PaymentsModel(api, scope)

@@ -50,6 +50,12 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun createStoreKey(label: String, storeId: String?): ApiResult<CreatedStoreKey> = call { post("$base/store-keys", it) { json(CreateStoreKey(label, storeId)) } }
     suspend fun mailSettings(): ApiResult<MailSettings> = call { get("$base/mail-settings", it) }
     suspend fun saveMailSettings(body: SaveMailSettings): ApiResult<MailSettings> = call { put("$base/mail-settings", it) { json(body) } }
+    suspend fun invoicing(): ApiResult<InvoicingSettings> = call { get("$base/invoicing", it) }
+    suspend fun saveInvoicing(body: SaveInvoicing): ApiResult<InvoicingSettings> = call { put("$base/invoicing", it) { json(body) } }
+    suspend fun emissionPoints(): ApiResult<List<EmissionPoint>> = call { get("$base/invoicing/emission-points", it) }
+    /** 404: el pedido no lleva factura. */
+    suspend fun orderInvoice(orderId: String): ApiResult<OrderInvoice> = call { get("$base/invoicing/orders/$orderId", it) }
+    suspend fun retryInvoice(orderId: String): ApiResult<OrderInvoice> = call { post("$base/invoicing/orders/$orderId/retry", it) {} }
     suspend fun revokeStoreKey(id: String): ApiResult<Unit> = call { token -> http.delete("$base/store-keys/$id") { bearerAuth(token) } }
 
     suspend fun stock(sku: String): ApiResult<Stock> = call { get("$base/stock/$sku", it) }
