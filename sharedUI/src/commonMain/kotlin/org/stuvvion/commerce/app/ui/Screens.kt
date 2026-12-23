@@ -14,6 +14,7 @@ import org.stuvvion.commerce.app.commerce.Order
 import org.stuvvion.commerce.app.commerce.Product
 import org.stuvvion.commerce.app.commerce.Store
 import org.stuvvion.commerce.app.commerce.formatMoney
+import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.ProductsModel
 import org.stuvvion.commerce.app.state.StoresModel
@@ -167,7 +168,7 @@ private fun OrdersTable(items: List<Order>, compact: Boolean) {
         listOf(
             TableColumn("Pedido", 1.4f) { o: Order -> CellText("#" + o.id.take(8), bold = true) },
             TableColumn("Cliente", 3f) { o -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Avatar(o.customerEmail); CellText(o.customerEmail) } },
-            TableColumn("Fecha", 2f) { CellText(it.createdAt.take(16).replace('T', ' '), muted = true) },
+            TableColumn("Fecha", 2f) { CellText(localTime(it.createdAt), muted = true) },
             TableColumn("Total", 1.6f) { CellText(formatMoney(it.totalCents, it.currency), bold = true) },
             TableColumn("Estado", 1.4f) { OrderStatus(it.status) },
             TableColumn("", 1f) { o -> TextButton(onClick = { opened = o }) { Text("Ver") } },

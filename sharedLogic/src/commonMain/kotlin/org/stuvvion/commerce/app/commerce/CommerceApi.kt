@@ -49,6 +49,10 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun resolvePayment(id: String, body: ResolvePayment): ApiResult<Payment> = call { post("$base/payments/$id/resolve", it) { json(body) } }
     suspend fun nuveiAccount(): ApiResult<NuveiAccount> = call { get("$base/payments/nuvei", it) }
     suspend fun saveNuveiAccount(body: SaveNuveiAccount): ApiResult<NuveiAccount> = call { put("$base/payments/nuvei", it) { json(body) } }
+    /** Solo el propietario. [period]: `24h`, `7d` o `30d`. */
+    suspend fun observability(period: String): ApiResult<ObservabilityOverview> = call { get("$base/observability/overview", it) { parameter("period", period) } }
+    suspend fun requests(period: String, status: String? = null, before: Long? = null, limit: Int = 50): ApiResult<RequestPage> =
+        call { get("$base/observability/requests", it) { parameter("period", period); parameter("limit", limit); if (status != null) parameter("status", status); if (before != null) parameter("before", before) } }
     /** URL que el comercio registra en Nuvei para recibir los avisos de pago. */
     fun webhookUrl(account: NuveiAccount): String = config.commerce + account.webhookPath
 

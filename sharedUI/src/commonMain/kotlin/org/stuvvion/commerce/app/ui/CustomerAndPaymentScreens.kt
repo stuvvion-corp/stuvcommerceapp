@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.stuvvion.commerce.app.commerce.Customer
 import org.stuvvion.commerce.app.commerce.Payment
 import org.stuvvion.commerce.app.commerce.formatMoney
+import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 
@@ -28,7 +29,7 @@ fun CustomersScreen(model: CustomersModel, canWrite: Boolean, compact: Boolean) 
             listOf(
                 TableColumn("Cliente", 3f) { c: Customer -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Avatar(c.name); Column { CellText(c.name, bold = true); CellText(c.email, muted = true) } } },
                 TableColumn("Teléfono", 1.6f) { CellText(it.phone ?: "—", muted = true) },
-                TableColumn("Desde", 1.4f) { CellText(it.createdAt.take(10), muted = true) },
+                TableColumn("Desde", 1.4f) { CellText(localTime(it.createdAt).take(10), muted = true) },
                 TableColumn("Tipo", 1.4f) { AccountPill(it) },
                 TableColumn("", 1f) { c -> TextButton(onClick = { opened = c }) { Text("Ver") } },
             ),
@@ -77,7 +78,7 @@ fun PaymentsScreen(model: PaymentsModel, canWrite: Boolean, compact: Boolean) {
                 TableColumn("Pedido", 1.4f) { p: Payment -> CellText("#" + p.orderId.take(8), bold = true) },
                 TableColumn("Importe", 1.6f) { CellText(formatMoney(it.amountCents, it.currency), bold = true) },
                 TableColumn("Transacción", 1.8f) { CellText(it.transactionId ?: "—", muted = true) },
-                TableColumn("Fecha", 1.8f) { CellText(it.createdAt.take(16).replace('T', ' '), muted = true) },
+                TableColumn("Fecha", 1.8f) { CellText(localTime(it.createdAt), muted = true) },
                 TableColumn("Estado", 1.6f) { PaymentPill(it) },
                 TableColumn("", 1.2f) { p -> if (canWrite && p.unconfirmed) TextButton(onClick = { resolving = p }) { Text("Resolver") } },
             ),
@@ -86,7 +87,7 @@ fun PaymentsScreen(model: PaymentsModel, canWrite: Boolean, compact: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     CellText(formatMoney(p.amountCents, p.currency), bold = true)
-                    CellText("#${p.orderId.take(8)} · ${p.createdAt.take(16).replace('T', ' ')}", muted = true)
+                    CellText("#${p.orderId.take(8)} · ${localTime(p.createdAt)}", muted = true)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     PaymentPill(p)

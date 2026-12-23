@@ -28,7 +28,7 @@ sealed class SessionState {
     data class SignedIn(val user: SessionUser) : SessionState()
 }
 
-/** Almacenamiento de tokens. Cada plataforma debe aportar uno seguro (Keystore, Keychain); [InMemoryTokenStore] no persiste. */
+/** Almacenamiento de tokens. [SecureTokenStore] usa el almacén seguro de la plataforma; [InMemoryTokenStore] (web) no persiste. */
 interface TokenStore {
     suspend fun load(): AuthTokens?
     suspend fun save(tokens: AuthTokens)

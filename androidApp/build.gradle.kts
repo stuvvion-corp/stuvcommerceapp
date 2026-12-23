@@ -21,7 +21,7 @@ android {
 
     flavorDimensions += "env"
     productFlavors {
-        // dev: 10.0.2.2 es el host desde el emulador. prod: valores obligatorios por propiedades de Gradle.
+        // dev: 10.0.2.2 es el host desde el emulador. prod: direcciones públicas; se pueden cambiar por propiedades de Gradle.
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
@@ -30,8 +30,8 @@ android {
         }
         create("prod") {
             dimension = "env"
-            buildConfigField("String", "MANAGEMENT_URL", "\"${envProp("prod", "managementUrl", "https://invalid.example")}\"")
-            buildConfigField("String", "COMMERCE_URL", "\"${envProp("prod", "commerceUrl", "https://invalid.example")}\"")
+            buildConfigField("String", "MANAGEMENT_URL", "\"${envProp("prod", "managementUrl", "https://api.stuvvion.com")}\"")
+            buildConfigField("String", "COMMERCE_URL", "\"${envProp("prod", "commerceUrl", "https://shop.stuvvion.com")}\"")
         }
     }
     buildTypes { release { isMinifyEnabled = false } }

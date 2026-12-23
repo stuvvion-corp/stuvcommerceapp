@@ -36,8 +36,12 @@ class SessionManager(
     suspend fun restore() = mutex.withLock {
         val saved = store.load()
         if (saved == null) { _state.value = SessionState.SignedOut(); return@withLock }
-        val usable = if (saved.isExpired(now())) refreshLocked(saved) else saved
-        if (usable == null) _state.value = SessionState.SignedOut("Tu sesión expiró") else accept(usable)
+        if (!saved.isExpired(now())) { accept(saved); return@withLock }
+        when (val r = refreshLocked(saved)) {
+            is Renewal.Renewed -> accept(r.tokens)
+            Renewal.Rejected -> expire()
+            Renewal.Unavailable -> accept(saved)
+        }
     }
 
     suspend fun signIn(email: String, password: String) {
@@ -65,14 +69,20 @@ class SessionManager(
     suspend fun accessToken(): String? = mutex.withLock {
         val t = tokens ?: return@withLock null
         if (!t.isExpired(now())) return@withLock t.accessToken
-        val r = refreshLocked(t)
-        if (r == null) { tokens = null; store.clear(); _state.value = SessionState.SignedOut("Tu sesión expiró"); null } else { accept(r); r.accessToken }
+        when (val r = refreshLocked(t)) {
+            is Renewal.Renewed -> { accept(r.tokens); r.tokens.accessToken }
+            Renewal.Rejected -> { expire(); null }
+            Renewal.Unavailable -> t.accessToken // la petición mostrará el error de conexión
+        }
     }
 
     /** Tras un 401 del API: un único reintento de refresco; si falla, cierra la sesión. */
     suspend fun onUnauthorized(): String? = mutex.withLock {
-        val r = tokens?.let { refreshLocked(it) }
-        if (r == null) { tokens = null; store.clear(); _state.value = SessionState.SignedOut("Tu sesión expiró"); null } else { accept(r); r.accessToken }
+        when (val r = tokens?.let { refreshLocked(it) } ?: Renewal.Rejected) {
+            is Renewal.Renewed -> { accept(r.tokens); r.tokens.accessToken }
+            Renewal.Rejected -> { expire(); null }
+            Renewal.Unavailable -> null
+        }
     }
 
     suspend fun signOut() {
@@ -88,12 +98,25 @@ class SessionManager(
         _state.value = SessionState.SignedIn(user)
     }
 
-    private suspend fun refreshLocked(t: AuthTokens): AuthTokens? {
-        val refresh = t.refreshToken ?: return null
+    private suspend fun expire() { tokens = null; store.clear(); _state.value = SessionState.SignedOut("Tu sesión expiró") }
+
+    /** Solo un rechazo de Management cierra la sesión; sin conexión o con el servicio caído se conserva. */
+    private sealed class Renewal {
+        class Renewed(val tokens: AuthTokens) : Renewal()
+        data object Rejected : Renewal()
+        data object Unavailable : Renewal()
+    }
+
+    private suspend fun refreshLocked(t: AuthTokens): Renewal {
+        val refresh = t.refreshToken ?: return Renewal.Rejected
         return try {
             val r = http.post("${config.management}/api/v1/tenant/auth/refresh") { contentType(ContentType.Application.Json); setBody(Refresh(refresh)) }
-            if (r.status.isSuccess()) toTokens(r.body<TokenAnswer>()) else null
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            when {
+                r.status.isSuccess() -> Renewal.Renewed(toTokens(r.body<TokenAnswer>()))
+                r.status.value in 400..403 -> Renewal.Rejected
+                else -> Renewal.Unavailable
+            }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { Renewal.Unavailable }
     }
 
     private fun toTokens(a: TokenAnswer): AuthTokens {

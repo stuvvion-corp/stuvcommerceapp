@@ -7,7 +7,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import org.stuvvion.commerce.app.auth.InMemorySecureStorage
 import org.stuvvion.commerce.app.auth.InMemoryTokenStore
+import org.stuvvion.commerce.app.auth.SecureStorage
+import org.stuvvion.commerce.app.auth.SecureTokenStore
 import org.stuvvion.commerce.app.auth.SessionManager
 import org.stuvvion.commerce.app.auth.SessionState
 import org.stuvvion.commerce.app.commerce.CommerceApi
@@ -74,5 +77,43 @@ class SessionAndApiTest {
         val http = mockClient { req -> if (req.url.encodedPath.endsWith("/login")) json("""{"accessToken":"${jwt()}","expiresIn":900}""") else error("connection refused") }
         val session = SessionManager(testConfig, http, InMemoryTokenStore()).also { it.signIn("a@b.ec", "x") }
         assertEquals(0, assertIs<ApiResult.Failure>(CommerceApi(testConfig, http, session).orders()).error.status)
+    }
+
+    @Test fun theSessionSurvivesRestartingTheApp() = runTest {
+        val storage = InMemorySecureStorage()
+        val http = mockClient { json("""{"accessToken":"${jwt()}","refreshToken":"r1","expiresIn":900}""") }
+        SessionManager(testConfig, http, SecureTokenStore(storage)).signIn("a@b.ec", "x")
+        val reopened = SessionManager(testConfig, http, SecureTokenStore(storage)).also { it.restore() }
+        assertIs<SessionState.SignedIn>(reopened.state.value)
+        reopened.signOut()
+        val afterSignOut = SessionManager(testConfig, http, SecureTokenStore(storage)).also { it.restore() }
+        assertIs<SessionState.SignedOut>(afterSignOut.state.value)
+    }
+
+    @Test fun onlyARejectedRefreshClosesTheSession() = runTest {
+        var status = HttpStatusCode.ServiceUnavailable
+        val http = mockClient { req ->
+            if (req.url.encodedPath.endsWith("/login")) json("""{"accessToken":"${jwt()}","refreshToken":"r1","expiresIn":1}""") else json("{}", status)
+        }
+        val storage = InMemorySecureStorage()
+        SessionManager(testConfig, http, SecureTokenStore(storage)).signIn("a@b.ec", "x")
+        val offline = SessionManager(testConfig, http, SecureTokenStore(storage)).also { it.restore() }
+        assertIs<SessionState.SignedIn>(offline.state.value)
+        assertEquals(jwt(), offline.accessToken())
+        status = HttpStatusCode.Unauthorized
+        assertEquals(null, offline.accessToken())
+        assertEquals("Tu sesión expiró", assertIs<SessionState.SignedOut>(offline.state.value).message)
+        assertEquals(null, SecureTokenStore(storage).load())
+    }
+
+    @Test fun aBrokenSecureStoreDoesNotBlockSigningIn() = runTest {
+        val broken = object : SecureStorage {
+            override fun get(key: String): String? = error("locked")
+            override fun put(key: String, value: String) = error("locked")
+            override fun remove(key: String) = error("locked")
+        }
+        val s = SessionManager(testConfig, mockClient { json("""{"accessToken":"${jwt()}","expiresIn":900}""") }, SecureTokenStore(broken))
+        s.restore(); s.signIn("a@b.ec", "x")
+        assertIs<SessionState.SignedIn>(s.state.value)
     }
 }

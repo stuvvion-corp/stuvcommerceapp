@@ -11,6 +11,7 @@ import org.stuvvion.commerce.app.commerce.CommerceApi
 import org.stuvvion.commerce.app.core.AppConfig
 import org.stuvvion.commerce.app.core.platformHttpClient
 import org.stuvvion.commerce.app.state.CustomersModel
+import org.stuvvion.commerce.app.state.ObservabilityModel
 import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 import org.stuvvion.commerce.app.state.ProductsModel
@@ -30,4 +31,5 @@ class AppContainer(
     val orders = OrdersModel(api, scope)
     val customers = CustomersModel(api, scope)
     val payments = PaymentsModel(api, scope)
+    val observability = ObservabilityModel(api, scope)
 }
