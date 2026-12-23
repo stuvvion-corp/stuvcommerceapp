@@ -22,7 +22,7 @@ fun CustomersScreen(model: CustomersModel, canWrite: Boolean, compact: Boolean) 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PageHeader("Clientes", "Con cuenta en tu tienda o que compraron como invitados", compact)
         SearchField(st.query, model::search, "Buscar por nombre o correo", Modifier.fillMaxWidth())
-        StateMessage(st.loading && st.items.isEmpty(), st.error, st.isEmpty, "Todavía no tienes clientes. Aparecen aquí con su primera compra o al crear una cuenta.", model::refresh)
+        StateMessage(st.loading && st.items.isEmpty(), st.error, st.isEmpty, "Todavía no tienes clientes. Aparecen aquí con su primera compra o al crear una cuenta.", { model.refresh() })
         val items = model.visible(st)
         if (items.isNotEmpty()) AdaptiveTable(
             items,
@@ -69,7 +69,7 @@ fun PaymentsScreen(model: PaymentsModel, canWrite: Boolean, compact: Boolean) {
             }
         }
         SearchField(st.query, model::search, "Buscar por pedido o transacción", Modifier.fillMaxWidth())
-        StateMessage(st.loading && st.items.isEmpty(), st.error, st.isEmpty, "Todavía no hay pagos.", model::refresh)
+        StateMessage(st.loading && st.items.isEmpty(), st.error, st.isEmpty, "Todavía no hay pagos.", { model.refresh() })
         // Lo que necesita a una persona, primero.
         val items = model.visible(st).sortedByDescending { it.needsAttention }
         if (items.isNotEmpty()) AdaptiveTable(

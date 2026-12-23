@@ -15,6 +15,8 @@ object AppIcons {
     val Products = icon("M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9")
     val Customers = icon("M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1 M16 3.5a4 4 0 0 1 0 7 M19 14.5a6 6 0 0 1 3 5.5v1")
     val Payments = icon("M3 5h18v14H3z M3 10h18 M7 15h4")
+    val Shipping = icon("M2 6h12v11H2z M14 10h4l4 4v3h-8z M7 20a2 2 0 1 0 0-4a2 2 0 1 0 0 4z M17 20a2 2 0 1 0 0-4a2 2 0 1 0 0 4z")
+    val Discounts = icon("M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z M8 8h.01")
     val Stores = icon("M4 10v11h16V10 M3 10l2-6h14l2 6z M9 21v-6h6v6")
     val Observability = icon("M3 12h4l3 8 4-16 3 8h4")
     val More = icon("M5 12h.01 M12 12h.01 M19 12h.01", width = 3f)

@@ -1,0 +1,40 @@
+package org.stuvvion.commerce.app.commerce
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ShippingRate(
+    val id: String, val name: String, val currency: String, val priceCents: Long, val freeFromCents: Long? = null, val countries: List<String> = emptyList(), val cities: List<String> = emptyList(),
+    val minDays: Int? = null, val maxDays: Int? = null, val active: Boolean, val position: Int = 0,
+)
+
+@Serializable
+data class SaveShippingRate(
+    val name: String, val currency: String, val priceCents: Long, val freeFromCents: Long? = null, val countries: List<String>, val cities: List<String>,
+    val minDays: Int? = null, val maxDays: Int? = null, val active: Boolean, val position: Int = 0,
+)
+
+@Serializable
+enum class DiscountKind { PERCENT, FIXED, FREE_SHIPPING }
+
+@Serializable
+data class Discount(
+    val id: String, val code: String, val kind: DiscountKind, val percent: Int? = null, val amountCents: Long? = null, val currency: String? = null, val minSubtotalCents: Long = 0,
+    val usageLimit: Int? = null, val oncePerCustomer: Boolean = false, val startsAt: String? = null, val endsAt: String? = null, val active: Boolean, val used: Int = 0,
+)
+
+@Serializable
+data class SaveDiscount(
+    val code: String, val kind: DiscountKind, val percent: Int? = null, val amountCents: Long? = null, val currency: String? = null, val minSubtotalCents: Long,
+    val usageLimit: Int? = null, val oncePerCustomer: Boolean, val startsAt: String? = null, val endsAt: String? = null, val active: Boolean,
+)
+
+@Serializable
+data class StoreKey(val id: String, val label: String, val storeId: String? = null, val createdAt: String, val revokedAt: String? = null)
+
+@Serializable
+data class CreateStoreKey(val label: String)
+
+/** `key` llega una sola vez, al crearla. */
+@Serializable
+data class CreatedStoreKey(val id: String, val label: String, val key: String)

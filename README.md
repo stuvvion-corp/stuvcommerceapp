@@ -4,12 +4,15 @@ Aplicación del comerciante de **StuvCommerce** en **Kotlin Multiplatform + Comp
 
 ## Qué hace hoy
 - Inicio de sesión con la cuenta de cliente de STUVVION (Management, `POST /api/v1/tenant/auth/login`), refresco automático del token y cierre de sesión.
-- Resumen: ventas confirmadas, ticket promedio, pedidos, tiendas activas y productos publicados (calculado de los últimos 100 pedidos).
-- Pedidos: listado, búsqueda y detalle.
-- Productos: listado, búsqueda, alta, publicar/ocultar y existencias.
+- Resumen: ventas confirmadas, ticket promedio, pedidos, pedidos por enviar y tiendas activas (calculado de los últimos 100 pedidos).
+- Pedidos: listado, búsqueda, detalle con desglose y dirección, envío con transportista y guía, entrega y reembolso completo.
+- Productos: buscador, filtro por estado, alta y edición completa (fotos por dirección https, hasta 3 opciones y 100 variantes, precio anterior, categorías y datos para buscadores), publicar/ocultar y existencias por variante.
+- Categorías en árbol.
+- Envíos: formas de envío por país y ciudad, precio, gratis desde un importe y plazo.
+- Descuentos: códigos de porcentaje, importe fijo o envío gratis, con mínimo, límite de usos y fechas.
 - Clientes: listado, búsqueda, ficha con direcciones y pedidos, edición y borrado de datos personales.
 - Pagos: listado, resolución de cobros sin confirmar y conexión de la cuenta de Nuvei del comercio (la clave de servidor solo se escribe).
-- Tiendas (multi-store): listado, alta y activar/desactivar.
+- Tiendas (multi-store): listado, alta y activar/desactivar. Claves de tienda para conectar un sitio web o StuvGraph; la clave se muestra una sola vez.
 - Observabilidad (solo `OWNER`): lo que necesita atención, compras completadas y fallidas con su motivo, pagos, avisos de Nuvei y registro de peticiones.
 - Permisos: las escrituras solo se ofrecen al rol `OWNER`; la autorización real la decide siempre el backend.
 
@@ -65,5 +68,6 @@ La sesión se guarda cifrada: Keychain en iPhone y iPad, Keystore en Android, y 
 
 ## Pendiente
 - Web: la sesión vive en memoria y se pide de nuevo al recargar la página.
-- Detalle de producto, claves de tienda, variantes, categorías y precios por tienda (según avance el backend).
-- Búsqueda y paginación en servidor.
+- Subir fotos desde el dispositivo (hoy se pega su dirección) y elegir la foto de cada variante. En la web, una foto solo se ve si su servidor permite CORS; si no, salen las iniciales.
+- Precios y publicación por tienda, impuestos por producto y reembolsos parciales (según avance el backend).
+- Pedidos: la lista y su búsqueda cubren los últimos 100.

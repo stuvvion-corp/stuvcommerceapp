@@ -1,10 +1,8 @@
 package org.stuvvion.commerce.app.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,78 +18,10 @@ import org.stuvvion.commerce.app.commerce.CustomerDetail
 import org.stuvvion.commerce.app.commerce.NuveiAccount
 import org.stuvvion.commerce.app.commerce.Order
 import org.stuvvion.commerce.app.commerce.Payment
-import org.stuvvion.commerce.app.commerce.Product
 import org.stuvvion.commerce.app.commerce.formatMoney
 import org.stuvvion.commerce.app.core.ApiResult
-import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
-import org.stuvvion.commerce.app.state.ProductsModel
-
-@Composable
-private fun DialogBody(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-
-@Composable
-private fun ErrorText(message: String?) { message?.let { Text(it, color = Brand.Danger, fontSize = 13.sp) } }
-
-@Composable
-fun OrderDialog(order: Order, onDismiss: () -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("Pedido #${order.id.take(8)}") },
-    text = {
-        DialogBody {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(order.customerEmail, Modifier.weight(1f)); OrderStatus(order.status) }
-            Text(localTime(order.createdAt), color = Brand.Muted, fontSize = 13.sp)
-            HorizontalDivider(color = Brand.Border)
-            order.lines.forEach { l ->
-                Row {
-                    Column(Modifier.weight(1f)) { Text(l.name); Text("${l.quantity} × ${formatMoney(l.unitCents, order.currency)}", color = Brand.Muted, fontSize = 13.sp) }
-                    Text(formatMoney(l.unitCents * l.quantity, order.currency))
-                }
-            }
-            HorizontalDivider(color = Brand.Border)
-            Row { Text("Total", Modifier.weight(1f), fontWeight = FontWeight.SemiBold); Text(formatMoney(order.totalCents, order.currency), fontWeight = FontWeight.SemiBold) }
-            order.cancelReason?.let { Text("Motivo de la cancelación: $it", color = Brand.Danger, fontSize = 13.sp) }
-        }
-    },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
-)
-
-@Composable
-fun StockDialog(model: ProductsModel, product: Product, onDismiss: () -> Unit) {
-    var units by remember { mutableStateOf<String?>(null) }
-    var info by remember { mutableStateOf("Consultando existencias…") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(product.sku) {
-        when (val r = model.stock(product)) {
-            is ApiResult.Ok -> { units = r.value.onHand.toString(); info = "${r.value.available} disponibles · ${r.value.reserved} reservadas en compras en curso" }
-            is ApiResult.Failure -> { info = ""; error = r.error.userMessage() }
-        }
-    }
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Existencias de ${product.name}") },
-        text = {
-            DialogBody {
-                Text(info, color = Brand.Muted, fontSize = 13.sp)
-                units?.let { v ->
-                    OutlinedTextField(v, { units = it }, label = { Text("Unidades en total") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-                ErrorText(error)
-            }
-        },
-        confirmButton = {
-            Button(enabled = !saving && units != null, onClick = {
-                saving = true
-                scope.launch { error = model.setStock(product, units.orEmpty()); saving = false; if (error == null) onDismiss() }
-            }) { Text(if (saving) "Guardando…" else "Guardar") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancelar") } },
-    )
-}
 
 @Composable
 fun CustomerDialog(model: CustomersModel, customer: Customer, canWrite: Boolean, onDismiss: () -> Unit) {
@@ -131,7 +61,7 @@ fun CustomerDialog(model: CustomersModel, customer: Customer, canWrite: Boolean,
                 if (orders.isEmpty()) Text("Ninguno", color = Brand.Muted, fontSize = 13.sp)
                 orders.forEach { o ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("#${o.id.take(8)} · ${formatMoney(o.totalCents, o.currency)}", Modifier.weight(1f), fontSize = 13.sp); OrderStatus(o.status)
+                        Text("#${o.id.take(8)} · ${formatMoney(o.totalCents, o.currency)}", Modifier.weight(1f), fontSize = 13.sp); OrderStatus(o)
                     }
                 }
                 if (canWrite) TextButton(onClick = { error = null; erasing = true }, enabled = !busy) { Text("Borrar datos personales", color = Brand.Danger) }
@@ -214,10 +144,3 @@ fun NuveiDialog(model: PaymentsModel, account: NuveiAccount, onDismiss: () -> Un
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancelar") } },
     )
 }
-
-@Composable
-private fun Toggle(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) =
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text(title); Text(description, color = Brand.Muted, fontSize = 13.sp) }
-        Switch(checked, onChange)
-    }

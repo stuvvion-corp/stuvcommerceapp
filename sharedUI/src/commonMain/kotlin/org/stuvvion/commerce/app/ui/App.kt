@@ -26,7 +26,8 @@ import org.stuvvion.commerce.app.auth.SessionUser
 
 enum class Section(val label: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
     Overview("Resumen", AppIcons.Overview), Orders("Pedidos", AppIcons.Orders), Products("Productos", AppIcons.Products),
-    Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments), Stores("Tiendas", AppIcons.Stores),
+    Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments),
+    Shipping("Envíos", AppIcons.Shipping), Discounts("Descuentos", AppIcons.Discounts), Stores("Tiendas", AppIcons.Stores),
     Observability("Observabilidad", AppIcons.Observability, ownerOnly = true)
 }
 
@@ -76,9 +77,14 @@ fun Shell(container: AppContainer, user: SessionUser) {
     var section by remember { mutableStateOf(Section.Overview) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(user.organizationId) { container.orders.refresh(); container.stores.refresh(); container.products.refresh()
-        container.customers.refresh(); container.payments.refresh()
+        container.customers.refresh(); container.payments.refresh(); container.categories.refresh()
+        container.shipping.refresh(); container.discounts.refresh(); container.storeKeys.refresh()
         if (user.canWrite) container.payments.loadAccount()
     }
+    val stores by container.stores.state.collectAsStateWithLifecycle()
+    val currency = stores.items.firstOrNull()?.defaultCurrency ?: "USD"
+    val scroll = rememberScrollState()
+    LaunchedEffect(section) { scroll.scrollTo(0) }
     val sections = sectionsFor(user)
     val moreSections = sections.drop(PRIMARY_SECTIONS)
     val snackbar = remember { SnackbarHostState() }
@@ -91,14 +97,16 @@ fun Shell(container: AppContainer, user: SessionUser) {
         val cards = maxWidth < 960.dp
         val content: @Composable (Modifier) -> Unit = { m ->
             Box(m.fillMaxSize()) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (compact) 16.dp else 28.dp).widthIn(max = 1400.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(if (compact) 16.dp else 28.dp).widthIn(max = 1400.dp)) {
                     when (section) {
-                        Section.Overview -> OverviewScreen(container.orders, container.stores, container.products, cards)
-                        Section.Orders -> OrdersScreen(container.orders, cards)
-                        Section.Products -> ProductsScreen(container.products, user.canWrite, cards)
+                        Section.Overview -> OverviewScreen(container.orders, container.stores, user.canWrite, cards)
+                        Section.Orders -> OrdersScreen(container.orders, user.canWrite, cards)
+                        Section.Products -> ProductsScreen(container.products, container.categories, currency, user.canWrite, cards) { scroll.scrollTo(0) }
                         Section.Customers -> CustomersScreen(container.customers, user.canWrite, cards)
                         Section.Payments -> PaymentsScreen(container.payments, user.canWrite, cards)
-                        Section.Stores -> StoresScreen(container.stores, user.canWrite, cards)
+                        Section.Shipping -> ShippingScreen(container.shipping, currency, user.canWrite, cards)
+                        Section.Discounts -> DiscountsScreen(container.discounts, currency, user.canWrite, cards)
+                        Section.Stores -> StoresScreen(container.stores, container.storeKeys, user.canWrite, cards)
                         Section.Observability -> ObservabilityScreen(container.observability, cards)
                     }
                     Spacer(Modifier.height(24.dp))
@@ -126,11 +134,10 @@ fun Shell(container: AppContainer, user: SessionUser) {
             WidthClass.Medium -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
                 NavigationRail(containerColor = Brand.Sidebar, contentColor = Brand.SidebarText) {
                     Spacer(Modifier.height(12.dp)); Avatar(user.email ?: "S", 36.dp); Spacer(Modifier.height(12.dp))
-                    sections.forEach { s ->
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) { sections.forEach { s ->
                         NavigationRailItem(s == section, { section = s }, icon = { Icon(s.icon, null, tint = Color.White) }, label = { Text(s.label, color = Brand.SidebarText) },
                             colors = NavigationRailItemDefaults.colors(indicatorColor = Brand.SidebarSelected))
-                    }
-                    Spacer(Modifier.weight(1f))
+                    } }
                     TextButton(onClick = { scope.launch { container.session.signOut() } }) { Text("Salir", color = Brand.SidebarText) }
                 }
                 content(Modifier.weight(1f))
@@ -182,7 +189,7 @@ private fun CompactTopBar(user: SessionUser, signOut: () -> Unit) {
 /** Mensajes de confirmación de las escrituras en un único SnackbarHost. */
 @Composable
 private fun Notices(container: AppContainer, host: SnackbarHostState) {
-    listOf(container.stores, container.products, container.customers, container.payments).forEach { model ->
+    listOf(container.stores, container.storeKeys, container.orders, container.products, container.categories, container.customers, container.payments, container.shipping, container.discounts).forEach { model ->
         val state by model.state.collectAsStateWithLifecycle()
         LaunchedEffect(state.notice) { state.notice?.let { host.showSnackbar(it); model.dismissNotice() } }
     }
