@@ -12,7 +12,7 @@ Aplicación del comerciante de **StuvCommerce** en **Kotlin Multiplatform + Comp
 - Descuentos: códigos de porcentaje, importe fijo o envío gratis, con mínimo, límite de usos y fechas.
 - Clientes: listado, búsqueda, ficha con direcciones y pedidos, edición y borrado de datos personales.
 - Pagos: listado, resolución de cobros sin confirmar y conexión de la cuenta de Nuvei del comercio (la clave de servidor solo se escribe).
-- Tiendas (multi-store): listado, alta y activar/desactivar. Claves de tienda para conectar un sitio web o StuvGraph; la clave se muestra una sola vez.
+- Tiendas (multi-store): listado, alta y activar/desactivar. Claves de tienda para conectar un sitio web o StuvGraph; la clave se muestra una sola vez y queda unida a una tienda. Correos de los pedidos: a quién se avisa y con qué nombre.
 - Observabilidad (solo `OWNER`): lo que necesita atención, compras completadas y fallidas con su motivo, pagos, avisos de Nuvei y registro de peticiones.
 - Permisos: las escrituras solo se ofrecen al rol `OWNER`; la autorización real la decide siempre el backend.
 

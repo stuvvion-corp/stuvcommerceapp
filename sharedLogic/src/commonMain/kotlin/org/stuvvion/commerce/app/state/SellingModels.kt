@@ -4,11 +4,17 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.stuvvion.commerce.app.commerce.CommerceApi
 import org.stuvvion.commerce.app.commerce.CreatedStoreKey
 import org.stuvvion.commerce.app.commerce.Discount
 import org.stuvvion.commerce.app.commerce.DiscountKind
+import org.stuvvion.commerce.app.commerce.MailSettings
 import org.stuvvion.commerce.app.commerce.SaveDiscount
+import org.stuvvion.commerce.app.commerce.SaveMailSettings
 import org.stuvvion.commerce.app.commerce.SaveShippingRate
 import org.stuvvion.commerce.app.commerce.ShippingRate
 import org.stuvvion.commerce.app.commerce.StoreKey
@@ -113,6 +119,26 @@ class DiscountsModel(private val api: CommerceApi, scope: CoroutineScope) : List
 }
 
 /** Claves públicas con las que un sitio, o StuvGraph, lee el catálogo y vende. */
+/** Correos de los pedidos. */
+class MailModel(private val api: CommerceApi) {
+    private val _state = MutableStateFlow<MailSettings?>(null)
+    val state: StateFlow<MailSettings?> = _state.asStateFlow()
+
+    /** Devuelve el error, o null si salió bien. */
+    suspend fun load(): String? = keep(api.mailSettings())
+    suspend fun save(contactEmail: String, senderName: String, customerEmails: Boolean, merchantEmails: Boolean): String? {
+        val email = contactEmail.trim()
+        if (email.isNotEmpty() && !Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(email)) return "El correo de contacto no es válido"
+        if (merchantEmails && email.isEmpty()) return "Escribe tu correo para recibir los pedidos nuevos"
+        if (senderName.any { it in "<>\"" }) return "El nombre no puede llevar comillas ni los signos < >"
+        return keep(api.saveMailSettings(SaveMailSettings(email.ifEmpty { null }, senderName.trim().ifEmpty { null }, customerEmails, merchantEmails)))
+    }
+    private fun keep(r: ApiResult<MailSettings>): String? = when (r) {
+        is ApiResult.Ok -> { _state.update { r.value }; null }
+        is ApiResult.Failure -> r.error.userMessage()
+    }
+}
+
 class StoreKeysModel(private val api: CommerceApi, scope: CoroutineScope) : ListModel<StoreKey>(scope) {
     override suspend fun fetch(): ApiResult<List<StoreKey>> = when (val r = api.storeKeys()) {
         is ApiResult.Ok -> ApiResult.Ok(r.value.filter { it.revokedAt == null })
@@ -121,9 +147,9 @@ class StoreKeysModel(private val api: CommerceApi, scope: CoroutineScope) : List
     override fun matches(item: StoreKey, query: String) = item.label.lowercase().contains(query)
 
     /** La clave completa solo existe en esta respuesta. */
-    suspend fun create(label: String, onCreated: (CreatedStoreKey) -> Unit): String? {
+    suspend fun create(label: String, storeId: String?, onCreated: (CreatedStoreKey) -> Unit): String? {
         if (label.isBlank()) return "Escribe para qué es la clave"
-        return write("Clave creada") { api.createStoreKey(label.trim()).also { r -> r.getOrNull()?.let(onCreated) } }
+        return write("Clave creada") { api.createStoreKey(label.trim(), storeId).also { r -> r.getOrNull()?.let(onCreated) } }
     }
     suspend fun revoke(key: StoreKey): String? = write("Clave anulada") { api.revokeStoreKey(key.id) }
 }
