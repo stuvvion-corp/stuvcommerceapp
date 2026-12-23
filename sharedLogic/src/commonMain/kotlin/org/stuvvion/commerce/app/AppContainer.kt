@@ -10,11 +10,15 @@ import org.stuvvion.commerce.app.auth.TokenStore
 import org.stuvvion.commerce.app.commerce.CommerceApi
 import org.stuvvion.commerce.app.core.AppConfig
 import org.stuvvion.commerce.app.core.platformHttpClient
+import org.stuvvion.commerce.app.state.CategoriesModel
 import org.stuvvion.commerce.app.state.CustomersModel
+import org.stuvvion.commerce.app.state.DiscountsModel
 import org.stuvvion.commerce.app.state.ObservabilityModel
 import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 import org.stuvvion.commerce.app.state.ProductsModel
+import org.stuvvion.commerce.app.state.ShippingModel
+import org.stuvvion.commerce.app.state.StoreKeysModel
 import org.stuvvion.commerce.app.state.StoresModel
 
 /** Ensamblado manual (sin framework de DI): una instancia por proceso de la app. */
@@ -28,6 +32,10 @@ class AppContainer(
     val api = CommerceApi(config, http, session)
     val stores = StoresModel(api, scope)
     val products = ProductsModel(api, scope)
+    val categories = CategoriesModel(api, scope)
+    val shipping = ShippingModel(api, scope)
+    val discounts = DiscountsModel(api, scope)
+    val storeKeys = StoreKeysModel(api, scope)
     val orders = OrdersModel(api, scope)
     val customers = CustomersModel(api, scope)
     val payments = PaymentsModel(api, scope)

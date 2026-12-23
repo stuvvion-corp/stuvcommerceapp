@@ -27,16 +27,36 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun createStore(body: CreateStore): ApiResult<Store> = call { post("$base/stores", it) { json(body) } }
     suspend fun updateStore(id: String, body: UpdateStore): ApiResult<Store> = call { patch("$base/stores/$id", it) { json(body) } }
 
-    suspend fun products(after: String? = null, limit: Int = 50): ApiResult<ProductPage> =
-        call { get("$base/products", it) { parameter("limit", limit); if (after != null) parameter("after", after) } }
-    suspend fun createProduct(body: CreateProduct): ApiResult<Product> = call { post("$base/products", it) { json(body) } }
-    suspend fun updateProduct(sku: String, body: UpdateProduct): ApiResult<Product> = call { patch("$base/products/$sku", it) { json(body) } }
+    suspend fun products(query: String = "", status: ProductStatus? = null, page: Int = 1, limit: Int = 50): ApiResult<ProductPage> =
+        call { get("$base/products", it) { parameter("page", page); parameter("limit", limit); if (query.isNotBlank()) parameter("query", query.trim()); if (status != null) parameter("status", status.name) } }
+    suspend fun createProduct(body: SaveProduct): ApiResult<Product> = call { post("$base/products", it) { json(body) } }
+    suspend fun saveProduct(id: String, body: SaveProduct): ApiResult<Product> = call { put("$base/products/$id", it) { json(body) } }
+    suspend fun setProductStatus(id: String, status: ProductStatus): ApiResult<Product> = call { patch("$base/products/$id", it) { json(SetProductStatus(status)) } }
+
+    suspend fun categories(): ApiResult<List<Category>> = call { get("$base/categories", it) }
+    suspend fun createCategory(body: SaveCategory): ApiResult<Category> = call { post("$base/categories", it) { json(body) } }
+    suspend fun saveCategory(id: String, body: SaveCategory): ApiResult<Category> = call { put("$base/categories/$id", it) { json(body) } }
+    suspend fun deleteCategory(id: String): ApiResult<Unit> = call { token -> http.delete("$base/categories/$id") { bearerAuth(token) } }
+
+    suspend fun shippingRates(): ApiResult<List<ShippingRate>> = call { get("$base/shipping-rates", it) }
+    suspend fun createShippingRate(body: SaveShippingRate): ApiResult<ShippingRate> = call { post("$base/shipping-rates", it) { json(body) } }
+    suspend fun saveShippingRate(id: String, body: SaveShippingRate): ApiResult<ShippingRate> = call { put("$base/shipping-rates/$id", it) { json(body) } }
+
+    suspend fun discounts(): ApiResult<List<Discount>> = call { get("$base/discounts", it) }
+    suspend fun createDiscount(body: SaveDiscount): ApiResult<Discount> = call { post("$base/discounts", it) { json(body) } }
+    suspend fun saveDiscount(id: String, body: SaveDiscount): ApiResult<Discount> = call { put("$base/discounts/$id", it) { json(body) } }
+
+    suspend fun storeKeys(): ApiResult<List<StoreKey>> = call { get("$base/store-keys", it) }
+    suspend fun createStoreKey(label: String): ApiResult<CreatedStoreKey> = call { post("$base/store-keys", it) { json(CreateStoreKey(label)) } }
+    suspend fun revokeStoreKey(id: String): ApiResult<Unit> = call { token -> http.delete("$base/store-keys/$id") { bearerAuth(token) } }
 
     suspend fun stock(sku: String): ApiResult<Stock> = call { get("$base/stock/$sku", it) }
     suspend fun setStock(sku: String, onHand: Long): ApiResult<Stock> = call { put("$base/stock/$sku", it) { json(SetStock(onHand)) } }
 
     suspend fun orders(before: String? = null, limit: Int = 50, email: String? = null): ApiResult<OrderPage> =
         call { get("$base/orders", it) { parameter("limit", limit); if (before != null) parameter("before", before); if (email != null) parameter("email", email) } }
+    suspend fun updateShipment(orderId: String, body: UpdateShipment): ApiResult<Order> = call { put("$base/orders/$orderId/shipment", it) { json(body) } }
+    suspend fun refund(orderId: String, restock: Boolean): ApiResult<Order> = call { post("$base/orders/$orderId/refund", it) { json(Refund(restock)) } }
 
     suspend fun customers(before: String? = null, limit: Int = 50): ApiResult<CustomerPage> =
         call { get("$base/customers", it) { parameter("limit", limit); if (before != null) parameter("before", before) } }
