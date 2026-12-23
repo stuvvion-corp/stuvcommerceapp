@@ -6,9 +6,15 @@ options:
   deploymentTarget: { iOS: "16.0" }
 settings:
   base:
-    # Definir por ambiente en un .xcconfig local o en CI; no hay secretos, solo URLs públicas.
-    STUVCOMMERCE_MANAGEMENT_URL: http://localhost:8080
-    STUVCOMMERCE_COMMERCE_URL: http://localhost:8081
+    DEVELOPMENT_TEAM: "" # ID del equipo de Apple Developer, para firmar
+  # Solo URLs públicas, nunca secretos. Debug: servicios locales. Release: producción.
+  configs:
+    Debug:
+      STUVCOMMERCE_MANAGEMENT_URL: http://localhost:8080
+      STUVCOMMERCE_COMMERCE_URL: http://localhost:8081
+    Release:
+      STUVCOMMERCE_MANAGEMENT_URL: https://api.stuvvion.com
+      STUVCOMMERCE_COMMERCE_URL: https://shop.stuvvion.com
 targets:
   iosApp:
     type: application
@@ -18,6 +24,13 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: StuvCommerce
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [es]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         STUVCOMMERCE_MANAGEMENT_URL: $(STUVCOMMERCE_MANAGEMENT_URL)
@@ -25,6 +38,13 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.stuvvion.commerce
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ARCHS: arm64
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO" # el script de Gradle escribe fuera de la carpeta del proyecto
+        TARGETED_DEVICE_FAMILY: "1,2" # iPhone y iPad; en Mac con Apple silicon, como app de iPad
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         OTHER_LDFLAGS: [-framework, SharedUI]
         FRAMEWORK_SEARCH_PATHS: ["$(SRCROOT)/../sharedUI/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
     preBuildScripts:

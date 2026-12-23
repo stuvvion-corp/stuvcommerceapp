@@ -87,17 +87,19 @@ fun Shell(container: AppContainer, user: SessionUser) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brand.Canvas)) {
         val wc = widthClass(maxWidth)
         val compact = wc == WidthClass.Compact
+        // En un iPad vertical las tablas no caben sin cortar textos.
+        val cards = maxWidth < 960.dp
         val content: @Composable (Modifier) -> Unit = { m ->
             Box(m.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (compact) 16.dp else 28.dp).widthIn(max = 1400.dp)) {
                     when (section) {
-                        Section.Overview -> OverviewScreen(container.orders, container.stores, container.products, compact)
-                        Section.Orders -> OrdersScreen(container.orders, compact)
-                        Section.Products -> ProductsScreen(container.products, user.canWrite, compact)
-                        Section.Customers -> CustomersScreen(container.customers, user.canWrite, compact)
-                        Section.Payments -> PaymentsScreen(container.payments, user.canWrite, compact)
-                        Section.Stores -> StoresScreen(container.stores, user.canWrite, compact)
-                        Section.Observability -> ObservabilityScreen(container.observability, compact)
+                        Section.Overview -> OverviewScreen(container.orders, container.stores, container.products, cards)
+                        Section.Orders -> OrdersScreen(container.orders, cards)
+                        Section.Products -> ProductsScreen(container.products, user.canWrite, cards)
+                        Section.Customers -> CustomersScreen(container.customers, user.canWrite, cards)
+                        Section.Payments -> PaymentsScreen(container.payments, user.canWrite, cards)
+                        Section.Stores -> StoresScreen(container.stores, user.canWrite, cards)
+                        Section.Observability -> ObservabilityScreen(container.observability, cards)
                     }
                     Spacer(Modifier.height(24.dp))
                 }

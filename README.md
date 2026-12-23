@@ -19,7 +19,7 @@ Un único juego de breakpoints (`WidthClass`) para todas las plataformas:
 | Ancho | Navegación | Listas |
 |---|---|---|
 | < 600 dp (móvil) | Barra inferior | Tarjetas |
-| 600–1199 dp (tableta) | Riel lateral oscuro | Tabla |
+| 600–1199 dp (tableta) | Riel lateral oscuro | Tarjetas hasta 960 dp; tabla desde ahí |
 | ≥ 1200 dp (escritorio/web) | Barra lateral oscura con etiquetas | Tabla |
 
 Superficies sólidas de alto contraste (sin efecto glass), al estilo de las vistas de lista de Freshworks.
@@ -37,9 +37,9 @@ Superficies sólidas de alto contraste (sin efecto glass), al estilo de las vist
 ## Configuración por ambiente (solo URLs públicas; nunca secretos en el repo)
 | Plataforma | Cómo |
 |---|---|
-| Android | `-Pstuvcommerce.prod.managementUrl=… -Pstuvcommerce.prod.commerceUrl=…` |
-| iOS | `STUVCOMMERCE_MANAGEMENT_URL` / `STUVCOMMERCE_COMMERCE_URL` en `project.yml` o un `.xcconfig` |
-| Escritorio | Variables de entorno con los mismos nombres |
+| Android | Sabores `dev` y `prod`; se cambian con `-Pstuvcommerce.prod.managementUrl=… -Pstuvcommerce.prod.commerceUrl=…` |
+| iPhone y iPad | `iosApp/project.yml`: *Debug* usa servicios locales y *Release*, producción |
+| Mac y Windows | `-Pstuvcommerce.env=dev\|prod`; quedan fijadas en el instalador |
 | Web | `<meta name="stuvcommerce:management-url">` y `stuvcommerce:commerce-url` en `index.html` |
 
 ## Ejecutar
@@ -51,11 +51,19 @@ Superficies sólidas de alto contraste (sin efecto glass), al estilo de las vist
 cd iosApp && xcodegen && open iosApp.xcodeproj      # iOS
 ```
 
+## iPhone, iPad, Mac y Windows
+- **iPhone y iPad:** pon el ID de tu equipo de Apple Developer en `DEVELOPMENT_TEAM` (`iosApp/project.yml`), genera el proyecto con `xcodegen` y ejecútalo en Xcode. En Mac con Apple silicon también se instala como app de iPad.
+- **Mac:** `./gradlew :desktopApp:packageDmg -Pstuvcommerce.env=prod` (solo en macOS).
+- **Windows:** `./gradlew :desktopApp:packageMsi -Pstuvcommerce.env=prod` (solo en Windows). Se instala por usuario, sin permisos de administrador.
+- También se crean en GitHub: Actions, `installers`, *Run workflow*. Salen sin firmar: Windows y macOS mostrarán un aviso hasta que se agreguen los certificados.
+
+La sesión se guarda cifrada: Keychain en iPhone y iPad, Keystore en Android, y un archivo cifrado con clave del Llavero (Mac) o del Administrador de credenciales (Windows).
+
 ## Requisitos del backend
 - StuvCommerce con CORS (`CORS_ALLOWED_ORIGINS`) para el origen de la web, **solo si** la web se sirve desde otro dominio. Cubre `/store/**` y `/api/**`.
 - Management debe emitir para el comerciante el JWT con `org_id` y `role` que StuvCommerce acepta (issuer de cliente).
 
 ## Pendiente
-- Almacenamiento seguro de tokens por plataforma (Keystore / Keychain / sesión del navegador). Hoy la sesión vive en memoria y se pide iniciar sesión al reabrir la app.
+- Web: la sesión vive en memoria y se pide de nuevo al recargar la página.
 - Detalle de producto, claves de tienda, variantes, categorías y precios por tienda (según avance el backend).
 - Búsqueda y paginación en servidor.

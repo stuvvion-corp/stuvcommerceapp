@@ -21,7 +21,7 @@ jobs:
       - name: Shared logic tests (JVM)
         run: ./gradlew --no-daemon :sharedLogic:jvmTest
       - name: Desktop
-        run: ./gradlew --no-daemon :desktopApp:compileKotlin
+        run: ./gradlew --no-daemon :desktopApp:test
       - name: Web (Wasm)
         run: ./gradlew --no-daemon :webApp:wasmJsBrowserDistribution
       - name: Android (dev debug)
