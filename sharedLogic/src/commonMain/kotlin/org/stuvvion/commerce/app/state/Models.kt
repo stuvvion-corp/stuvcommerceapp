@@ -17,6 +17,7 @@ import org.stuvvion.commerce.app.commerce.Customer
 import org.stuvvion.commerce.app.commerce.CustomerDetail
 import org.stuvvion.commerce.app.commerce.NuveiAccount
 import org.stuvvion.commerce.app.commerce.Order
+import org.stuvvion.commerce.app.commerce.OrderInvoice
 import org.stuvvion.commerce.app.commerce.Payment
 import org.stuvvion.commerce.app.commerce.Product
 import org.stuvvion.commerce.app.commerce.ProductStatus
@@ -165,6 +166,13 @@ class OrdersModel(private val api: CommerceApi, scope: CoroutineScope) : ListMod
             api.updateShipment(o.id, UpdateShipment(delivered, carrier.trim().ifEmpty { null }, tracking.trim().ifEmpty { null }, url.ifEmpty { null }))
         }
     }
+    /** La factura del pedido; null si no lleva. */
+    suspend fun invoice(o: Order): ApiResult<OrderInvoice?> = when (val r = api.orderInvoice(o.id)) {
+        is ApiResult.Ok -> ApiResult.Ok(r.value)
+        is ApiResult.Failure -> if (r.error.status == 404) ApiResult.Ok(null) else r
+    }
+    suspend fun retryInvoice(o: Order): ApiResult<OrderInvoice> = api.retryInvoice(o.id)
+
     /** Devuelve el importe completo por la pasarela con la que se pagó. */
     suspend fun refund(o: Order, restock: Boolean): String? =
         write("Pedido reembolsado", conflict = "La pasarela de pago no confirmó el reembolso. El pedido no ha cambiado: inténtalo más tarde.") { api.refund(o.id, restock) }

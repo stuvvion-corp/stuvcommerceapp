@@ -30,6 +30,7 @@ import org.stuvvion.commerce.app.core.AppJson
 import org.stuvvion.commerce.app.state.DiscountDraft
 import org.stuvvion.commerce.app.state.DiscountState
 import org.stuvvion.commerce.app.state.DiscountsModel
+import org.stuvvion.commerce.app.state.InvoicingModel
 import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.OptionDraft
 import org.stuvvion.commerce.app.state.OrdersModel
@@ -188,5 +189,29 @@ class CatalogAndSellingTest {
         assertNull(model.save(" yo@tienda.ec ", " ", true, true))
         assertTrue("\"contactEmail\":\"yo@tienda.ec\"" in sent && "\"customerEmails\":true" in sent, sent)
         assertEquals("yo@tienda.ec", model.state.value?.contactEmail)
+    }
+
+    @Test fun invoicingNeedsAnEmissionPointAndAnOrderWithoutInvoiceIsNotAnError() = runTest {
+        var sent = ""
+        val api = api { r ->
+            val path = r.url.encodedPath
+            when {
+                path.endsWith("/emission-points") -> json("""[{"id":"p1","label":"Mi tienda · 001-001"}]""")
+                path.contains("/invoicing/orders/") -> json("""{"error":"not_found","message":"invoice not found"}""", HttpStatusCode.NotFound)
+                else -> {
+                    if (r.method == HttpMethod.Put) sent = r.text
+                    json("""{"available":true,"enabled":${sent.isNotEmpty()},"emissionPointId":null,"vatPercent":15}""")
+                }
+            }
+        }
+        val model = InvoicingModel(api)
+        assertNull(model.load(owner = true))
+        assertEquals(listOf("p1"), model.points.value.map { it.id })
+        assertEquals("Elige el punto de emisión", model.save(true, null, 15))
+        assertEquals("", sent)
+        assertNull(model.save(true, "p1", 15))
+        assertTrue("\"emissionPointId\":\"p1\"" in sent, sent)
+        val none = OrdersModel(api, backgroundScope).invoice(AppJson.decodeFromString<Order>(order))
+        assertEquals(ApiResult.Ok(null), none)
     }
 }

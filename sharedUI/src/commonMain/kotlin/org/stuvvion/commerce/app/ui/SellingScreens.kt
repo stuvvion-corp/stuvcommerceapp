@@ -21,6 +21,7 @@ import org.stuvvion.commerce.app.core.localTime
 import org.stuvvion.commerce.app.state.DiscountDraft
 import org.stuvvion.commerce.app.state.DiscountState
 import org.stuvvion.commerce.app.state.DiscountsModel
+import org.stuvvion.commerce.app.state.InvoicingModel
 import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.ShippingModel
 import org.stuvvion.commerce.app.state.ShippingRateDraft
@@ -212,6 +213,36 @@ fun MailPanel(model: MailModel, canWrite: Boolean) {
             Input(name, { name = it }, "Nombre del remitente", help = "Vacío: el nombre de tu tienda")
             Toggle("Avisar al comprador", if (customers) "Recibe el estado de su pedido" else "No recibe ningún correo", customers) { customers = it }
             Toggle("Avisarme de los pedidos nuevos", if (merchant) "Te llega un correo por cada compra" else "No te llega ninguno", merchant) { merchant = it }
+        }
+    }
+}
+
+@Composable
+fun InvoicingPanel(model: InvoicingModel, canWrite: Boolean) {
+    val saved by model.state.collectAsStateWithLifecycle()
+    val points by model.points.collectAsStateWithLifecycle()
+    var error by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    LaunchedEffect(model) { error = model.load(canWrite) }
+    FormSection("Factura electrónica", "Cada pedido pagado se factura solo y el comprador la recibe por correo. Necesitas tener Facturación contratada, con tu firma y tu punto de emisión.") {
+        ErrorText(error)
+        saved?.let { s ->
+            if (!s.available) Text("El servidor de StuvCommerce todavía no está conectado con Facturación.", color = Brand.Danger, fontSize = 13.sp)
+            CellText(if (s.enabled) "Activada · IVA ${s.vatPercent} % incluido en tus precios" else "Desactivada")
+            if (s.enabled) points.firstOrNull { it.id == s.emissionPointId }?.let { CellText(it.label, muted = true) }
+            if (canWrite && s.available) OutlinedButton(onClick = { editing = true }) { Text("Editar") }
+        }
+    }
+    val s = saved
+    if (editing && s != null) {
+        var enabled by remember { mutableStateOf(s.enabled) }
+        var point by remember { mutableStateOf(s.emissionPointId ?: points.singleOrNull()?.id) }
+        var vat by remember { mutableStateOf(s.vatPercent) }
+        WriteDialog("Factura electrónica", { editing = false }, onSubmit = { model.save(enabled, point, vat) }) {
+            Toggle("Facturar cada pedido", if (enabled) "Se emite al confirmarse el pago" else "No se emite ninguna", enabled) { enabled = it }
+            if (points.isEmpty()) Text("No encontramos puntos de emisión activos. Créalos en Facturación.", color = Brand.Muted, fontSize = 13.sp)
+            else Choice("Punto de emisión", points.map { it.id to it.label }, point ?: "") { point = it }
+            Choice("IVA incluido en tus precios", listOf(15 to "15 %", 5 to "5 %", 0 to "0 %"), vat) { vat = it }
         }
     }
 }

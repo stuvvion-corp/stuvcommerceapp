@@ -106,7 +106,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                         Section.Payments -> PaymentsScreen(container.payments, user.canWrite, cards)
                         Section.Shipping -> ShippingScreen(container.shipping, currency, user.canWrite, cards)
                         Section.Discounts -> DiscountsScreen(container.discounts, currency, user.canWrite, cards)
-                        Section.Stores -> StoresScreen(container.stores, container.storeKeys, container.mail, user.canWrite, cards)
+                        Section.Stores -> StoresScreen(container.stores, container.storeKeys, container.mail, container.invoicing, user.canWrite, cards)
                         Section.Observability -> ObservabilityScreen(container.observability, cards)
                     }
                     Spacer(Modifier.height(24.dp))

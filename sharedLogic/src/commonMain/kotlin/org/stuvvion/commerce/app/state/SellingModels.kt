@@ -12,7 +12,10 @@ import org.stuvvion.commerce.app.commerce.CommerceApi
 import org.stuvvion.commerce.app.commerce.CreatedStoreKey
 import org.stuvvion.commerce.app.commerce.Discount
 import org.stuvvion.commerce.app.commerce.DiscountKind
+import org.stuvvion.commerce.app.commerce.EmissionPoint
+import org.stuvvion.commerce.app.commerce.InvoicingSettings
 import org.stuvvion.commerce.app.commerce.MailSettings
+import org.stuvvion.commerce.app.commerce.SaveInvoicing
 import org.stuvvion.commerce.app.commerce.SaveDiscount
 import org.stuvvion.commerce.app.commerce.SaveMailSettings
 import org.stuvvion.commerce.app.commerce.SaveShippingRate
@@ -134,6 +137,32 @@ class MailModel(private val api: CommerceApi) {
         return keep(api.saveMailSettings(SaveMailSettings(email.ifEmpty { null }, senderName.trim().ifEmpty { null }, customerEmails, merchantEmails)))
     }
     private fun keep(r: ApiResult<MailSettings>): String? = when (r) {
+        is ApiResult.Ok -> { _state.update { r.value }; null }
+        is ApiResult.Failure -> r.error.userMessage()
+    }
+}
+
+/** Factura electrónica: ajustes del comercio. */
+class InvoicingModel(private val api: CommerceApi) {
+    private val _state = MutableStateFlow<InvoicingSettings?>(null)
+    val state: StateFlow<InvoicingSettings?> = _state.asStateFlow()
+    private val _points = MutableStateFlow<List<EmissionPoint>>(emptyList())
+    val points: StateFlow<List<EmissionPoint>> = _points.asStateFlow()
+
+    /** Devuelve el error, o null si salió bien. Los puntos de emisión solo los puede pedir el propietario. */
+    suspend fun load(owner: Boolean): String? {
+        val error = keep(api.invoicing())
+        if (error != null || !owner || _state.value?.available != true) return error
+        return when (val r = api.emissionPoints()) {
+            is ApiResult.Ok -> { _points.update { r.value }; null }
+            is ApiResult.Failure -> r.error.userMessage()
+        }
+    }
+    suspend fun save(enabled: Boolean, emissionPointId: String?, vatPercent: Int): String? {
+        if (enabled && emissionPointId == null) return "Elige el punto de emisión"
+        return keep(api.saveInvoicing(SaveInvoicing(enabled, emissionPointId, vatPercent)))
+    }
+    private fun keep(r: ApiResult<InvoicingSettings>): String? = when (r) {
         is ApiResult.Ok -> { _state.update { r.value }; null }
         is ApiResult.Failure -> r.error.userMessage()
     }
