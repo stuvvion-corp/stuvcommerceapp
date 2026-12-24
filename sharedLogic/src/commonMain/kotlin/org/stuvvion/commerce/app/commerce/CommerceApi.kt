@@ -33,6 +33,10 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun saveProduct(id: String, body: SaveProduct): ApiResult<Product> = call { put("$base/products/$id", it) { json(body) } }
     suspend fun setProductStatus(id: String, status: ProductStatus): ApiResult<Product> = call { patch("$base/products/$id", it) { json(SetProductStatus(status)) } }
 
+    /** Sube una foto (JPEG, PNG o WebP, hasta 5 MB) y devuelve su dirección https. */
+    suspend fun uploadPhoto(bytes: ByteArray): ApiResult<UploadedPhoto> =
+        call { post("$base/photos", it) { contentType(ContentType.Application.OctetStream); setBody(bytes) } }
+
     suspend fun categories(): ApiResult<List<Category>> = call { get("$base/categories", it) }
     suspend fun createCategory(body: SaveCategory): ApiResult<Category> = call { post("$base/categories", it) { json(body) } }
     suspend fun saveCategory(id: String, body: SaveCategory): ApiResult<Category> = call { put("$base/categories/$id", it) { json(body) } }

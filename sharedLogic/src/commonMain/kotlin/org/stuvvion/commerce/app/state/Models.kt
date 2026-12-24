@@ -117,6 +117,19 @@ class ProductsModel(private val api: CommerceApi, scope: CoroutineScope) : ListM
         }
     }
 
+    /** Sube una foto elegida por la persona. Devuelve la dirección, o el motivo por el que no se pudo. */
+    suspend fun uploadPhoto(bytes: ByteArray): Pair<String?, String?> {
+        if (bytes.isEmpty()) return null to "No se pudo leer una de las fotos."
+        return when (val r = api.uploadPhoto(bytes)) {
+            is ApiResult.Ok -> r.value.url to null
+            is ApiResult.Failure -> null to when (r.error.status) {
+                400, 413 -> "La foto debe ser JPG, PNG o WebP de hasta 5 MB."
+                503 -> "Este servidor todavía no admite subir fotos. Pega la dirección https de la foto."
+                else -> r.error.userMessage()
+            }
+        }
+    }
+
     suspend fun save(product: Product?, draft: ProductDraft, onSaved: (Product) -> Unit): String? {
         val body = draft.toSave { return it }
         return write(if (product == null) "Producto creado" else "Producto guardado", conflict = "Otro producto ya usa ese SKU o esa dirección") {

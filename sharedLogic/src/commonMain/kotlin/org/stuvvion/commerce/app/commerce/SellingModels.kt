@@ -58,4 +58,8 @@ data class EmissionPoint(val id: String, val label: String)
 
 /** [status]: PENDING, SENT, AUTHORIZED, REJECTED o CANCELLED. */
 @Serializable
-data class OrderInvoice(val status: String, val accessKey: String? = null, val error: String? = null, val creditNoteNeeded: Boolean = false)
+data class OrderInvoice(
+    val status: String, val accessKey: String? = null, val error: String? = null, val creditNoteNeeded: Boolean = false,
+    /** SENT, AUTHORIZED, REJECTED o MANUAL; null si aún no se envió. */
+    val creditNoteStatus: String? = null, val creditNoteAccessKey: String? = null, val creditNoteError: String? = null,
+)

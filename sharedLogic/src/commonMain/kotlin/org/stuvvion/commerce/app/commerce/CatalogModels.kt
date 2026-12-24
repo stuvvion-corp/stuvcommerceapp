@@ -69,3 +69,6 @@ fun categoryTree(categories: List<Category>): List<Pair<Category, Int>> {
         children[parent].orEmpty().sortedWith(compareBy({ it.position }, { it.name.lowercase() })).flatMap { listOf(it to level) + below(it.id, level + 1) }
     return below(null, 0)
 }
+
+@Serializable
+data class UploadedPhoto(val url: String)

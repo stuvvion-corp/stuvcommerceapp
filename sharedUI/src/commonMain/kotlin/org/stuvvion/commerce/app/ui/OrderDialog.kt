@@ -100,8 +100,21 @@ private fun InvoiceInfo(model: OrdersModel, order: Order, canWrite: Boolean) {
     )
     i.accessKey?.let { SelectionContainer { Text("Clave de acceso: $it", color = Brand.Muted, fontSize = 13.sp) } }
     if (i.status == "REJECTED" || i.status == "PENDING") i.error?.let { Text(it, color = Brand.Danger, fontSize = 13.sp) }
-    if (i.creditNoteNeeded) Text("Se reembolsó: emite la nota de crédito en Facturación.", color = Brand.Danger, fontSize = 13.sp)
-    if (canWrite && i.status == "REJECTED") OutlinedButton(onClick = { scope.launch { show(model.retryInvoice(order)) } }) { Text("Reintentar factura") }
+    creditNoteText(i)?.let { (text, problem) -> Text(text, color = if (problem) Brand.Danger else Brand.Muted, fontSize = 13.sp) }
+    i.creditNoteAccessKey?.let { SelectionContainer { Text("Clave de la nota de crédito: $it", color = Brand.Muted, fontSize = 13.sp) } }
+    val creditRejected = i.creditNoteStatus == "REJECTED"
+    if (creditRejected) i.creditNoteError?.let { Text(it, color = Brand.Danger, fontSize = 13.sp) }
+    if (canWrite && (i.status == "REJECTED" || creditRejected)) OutlinedButton(onClick = { scope.launch { show(model.retryInvoice(order)) } }) { Text(if (creditRejected) "Reintentar nota de crédito" else "Reintentar factura") }
+}
+
+/** Qué decir de la nota de crédito de un pedido reembolsado, y si requiere atención. */
+private fun creditNoteText(i: OrderInvoice): Pair<String, Boolean>? = when (i.creditNoteStatus) {
+    "AUTHORIZED" -> "Nota de crédito autorizada por el SRI" to false
+    "SENT" -> "Nota de crédito enviada: esperando al SRI" to false
+    "REJECTED" -> "No se pudo emitir la nota de crédito" to true
+    "MANUAL" -> if (i.creditNoteError == "consumer_final") "Factura a consumidor final: el SRI no admite nota de crédito. Revisa la anulación en el portal del SRI." to true
+        else "Se reembolsó: emite la nota de crédito en Facturación." to true
+    else -> if (i.creditNoteNeeded) "Se reembolsó: la nota de crédito se emitirá automáticamente." to false else null
 }
 
 @Composable
