@@ -67,6 +67,7 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
 
     suspend fun orders(before: String? = null, limit: Int = 50, email: String? = null): ApiResult<OrderPage> =
         call { get("$base/orders", it) { parameter("limit", limit); if (before != null) parameter("before", before); if (email != null) parameter("email", email) } }
+    suspend fun salesReport(days: Int, zone: String): ApiResult<SalesReport> = call { get("$base/reports/sales", it) { parameter("days", days); parameter("zone", zone) } }
     suspend fun updateShipment(orderId: String, body: UpdateShipment): ApiResult<Order> = call { put("$base/orders/$orderId/shipment", it) { json(body) } }
     suspend fun refund(orderId: String, restock: Boolean): ApiResult<Order> = call { post("$base/orders/$orderId/refund", it) { json(Refund(restock)) } }
 

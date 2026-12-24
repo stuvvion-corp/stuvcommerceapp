@@ -41,10 +41,10 @@ data class CreatedStoreKey(val id: String, val label: String, val key: String)
 
 /** [available] es false si el servidor no tiene proveedor de correo: no se envía nada. */
 @Serializable
-data class MailSettings(val available: Boolean, val contactEmail: String? = null, val senderName: String? = null, val customerEmails: Boolean = true, val merchantEmails: Boolean = true)
+data class MailSettings(val available: Boolean, val contactEmail: String? = null, val senderName: String? = null, val customerEmails: Boolean = true, val merchantEmails: Boolean = true, val cartReminders: Boolean = false)
 
 @Serializable
-data class SaveMailSettings(val contactEmail: String?, val senderName: String?, val customerEmails: Boolean, val merchantEmails: Boolean)
+data class SaveMailSettings(val contactEmail: String?, val senderName: String?, val customerEmails: Boolean, val merchantEmails: Boolean, val cartReminders: Boolean)
 
 /** Factura electrónica de los pedidos. [available] es false si el servidor no está conectado con Facturación. */
 @Serializable

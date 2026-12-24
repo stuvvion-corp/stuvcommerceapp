@@ -47,6 +47,7 @@ fun ProductEditor(model: ProductsModel, categories: CategoriesModel, product: Pr
             Input(draft.description, { draft = draft.copy(description = it) }, "Descripción", lines = 4)
             FieldRow(compact, { m -> Input(draft.brand, { draft = draft.copy(brand = it) }, "Marca", m) }, { m -> Input(draft.currency, { draft = draft.copy(currency = it) }, "Moneda", m) })
             Choice("Estado", listOf(ProductStatus.ACTIVE to "Publicado: se ve en la tienda", ProductStatus.DRAFT to "Borrador: solo lo ves tú", ProductStatus.ARCHIVED to "Archivado: ya no lo vendes"), draft.status) { draft = draft.copy(status = it) }
+            Choice("IVA", listOf(null to "El general de la tienda", 15 to "15 %", 5 to "5 %", 0 to "0 %"), draft.vatPercent) { draft = draft.copy(vatPercent = it) }
         }
         FormSection("Fotos", "La primera es la portada. Súbelas desde este dispositivo o pega su dirección https.") {
             Photos(draft.images, draft.name, { draft = draft.copy(images = it) }, model::uploadPhoto, { url -> draft = draft.copy(images = draft.images + ProductImage(url)) })

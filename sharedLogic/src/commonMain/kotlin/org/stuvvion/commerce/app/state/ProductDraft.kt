@@ -23,6 +23,8 @@ data class ProductDraft(
     val name: String = "", val description: String = "", val brand: String = "", val currency: String = "USD", val status: ProductStatus = ProductStatus.DRAFT,
     val options: List<OptionDraft> = emptyList(), val variants: List<VariantDraft> = listOf(VariantDraft()), val images: List<ProductImage> = emptyList(), val categoryIds: Set<String> = emptySet(),
     val slug: String = "", val seoTitle: String = "", val seoDescription: String = "",
+    /** null = el IVA general de la tienda. */
+    val vatPercent: Int? = null,
 ) {
     /**
      * Cambia las opciones y vuelve a combinar sus valores. Cada variante conserva lo escrito si sigue existiendo, si solo cambió el nombre de un valor
@@ -63,7 +65,7 @@ data class ProductDraft(
         if (images.any { !it.url.startsWith("https://") }) fail("La dirección de cada foto debe empezar por https://")
         return SaveProduct(
             name.trim(), currency.trim().uppercase(), rows, slug.trim().ifEmpty { null }, description.trim(), brand.trim().ifEmpty { null }, status,
-            options.map { ProductOption(it.name.trim(), it.list) }, images, categoryIds.toList(), seoTitle.trim().ifEmpty { null }, seoDescription.trim().ifEmpty { null },
+            options.map { ProductOption(it.name.trim(), it.list) }, images, categoryIds.toList(), seoTitle.trim().ifEmpty { null }, seoDescription.trim().ifEmpty { null }, vatPercent,
         )
     }
 
@@ -74,7 +76,7 @@ data class ProductDraft(
         fun of(p: Product) = ProductDraft(
             p.name, p.description, p.brand.orEmpty(), p.currency, p.status, p.options.map { OptionDraft(it.name, it.values.joinToString(", ")) },
             p.variants.map { VariantDraft(it.optionValues, it.sku, moneyText(it.priceCents), it.compareAtCents?.let(::moneyText).orEmpty(), it.active, it.imageUrl) },
-            p.images, p.categoryIds.toSet(), p.slug, p.seoTitle.orEmpty(), p.seoDescription.orEmpty(),
+            p.images, p.categoryIds.toSet(), p.slug, p.seoTitle.orEmpty(), p.seoDescription.orEmpty(), p.vatPercent,
         )
 
         /** "Camiseta básica" + "Rojo", "M" → "CAMISETA-BASICA-ROJO-M". */

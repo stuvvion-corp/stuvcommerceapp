@@ -110,3 +110,11 @@ fun parseMoney(text: String): Long? {
     if (!Regex("\\d{1,12}|\\d{1,3}([$thousands]\\d{3}){1,3}").matches(units)) return null
     return units.replace("$thousands", "").toLong() * 100 + (decimals?.groupValues?.get(1) ?: "0").padEnd(2, '0').toLong()
 }
+
+/** Ventas = pedidos confirmados; los reembolsados van aparte. */
+@Serializable data class DaySales(val date: String, val orders: Long, val salesCents: Long)
+@Serializable data class ProductSales(val sku: String, val name: String, val quantity: Long, val amountCents: Long)
+@Serializable data class CurrencySales(
+    val currency: String, val orders: Long, val salesCents: Long, val refundedOrders: Long, val refundedCents: Long, val byDay: List<DaySales>, val topProducts: List<ProductSales>,
+)
+@Serializable data class SalesReport(val from: String, val to: String, val zone: String, val currencies: List<CurrencySales>)

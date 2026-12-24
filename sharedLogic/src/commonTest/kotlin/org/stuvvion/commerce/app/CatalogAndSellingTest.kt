@@ -1,5 +1,7 @@
 package org.stuvvion.commerce.app
 
+import kotlin.test.assertNotNull
+import org.stuvvion.commerce.app.state.SalesModel
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -182,13 +184,30 @@ class CatalogAndSellingTest {
             json("""{"available":true,"contactEmail":${if (sent.isEmpty()) "null" else "\"yo@tienda.ec\""},"senderName":null,"customerEmails":true,"merchantEmails":true}""")
         })
         assertNull(model.load())
-        assertEquals("Escribe tu correo para recibir los pedidos nuevos", model.save("", "", true, true))
-        assertEquals("El correo de contacto no es válido", model.save("yo@tienda", "", true, true))
-        assertEquals("El nombre no puede llevar comillas ni los signos < >", model.save("yo@tienda.ec", "Mi <tienda>", true, true))
+        assertEquals("Escribe tu correo para recibir los pedidos nuevos", model.save("", "", true, true, true))
+        assertEquals("El correo de contacto no es válido", model.save("yo@tienda", "", true, true, true))
+        assertEquals("El nombre no puede llevar comillas ni los signos < >", model.save("yo@tienda.ec", "Mi <tienda>", true, true, true))
         assertEquals("", sent)
-        assertNull(model.save(" yo@tienda.ec ", " ", true, true))
+        assertNull(model.save(" yo@tienda.ec ", " ", true, true, true))
         assertTrue("\"contactEmail\":\"yo@tienda.ec\"" in sent && "\"customerEmails\":true" in sent, sent)
+        assertTrue("\"cartReminders\":true" in sent, sent)
         assertEquals("yo@tienda.ec", model.state.value?.contactEmail)
+    }
+
+    @Test fun salesReportAsksForThePeriodAndDropsOldFiguresOnFailure() = runTest {
+        var url = ""
+        var fail = false
+        val model = SalesModel(api { r ->
+            url = r.url.toString()
+            if (fail) json("""{"code":"invalid_input","message":"unknown time zone"}""", HttpStatusCode.BadRequest)
+            else json("""{"from":"2026-12-18","to":"2026-12-24","zone":"America/Guayaquil","currencies":[{"currency":"USD","orders":1,"salesCents":2000,"refundedOrders":0,"refundedCents":0,"byDay":[{"date":"2026-12-24","orders":1,"salesCents":2000}],"topProducts":[{"sku":"CAFE","name":"Café","quantity":2,"amountCents":2000}]}]}""")
+        })
+        assertNull(model.load(7, "America/Guayaquil"))
+        assertTrue("reports/sales?days=7" in url, url)
+        assertEquals(2000, model.state.value?.currencies?.single()?.salesCents)
+        fail = true
+        assertNotNull(model.load(30, "Marte"))
+        assertNull(model.state.value)
     }
 
     @Test fun invoicingNeedsAnEmissionPointAndAnOrderWithoutInvoiceIsNotAnError() = runTest {

@@ -19,30 +19,64 @@ import org.stuvvion.commerce.app.state.MailModel
 import org.stuvvion.commerce.app.state.OrdersModel
 import org.stuvvion.commerce.app.state.StoreKeysModel
 import org.stuvvion.commerce.app.state.StoresModel
-import org.stuvvion.commerce.app.state.summarize
+import org.stuvvion.commerce.app.state.SalesModel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OverviewScreen(orders: OrdersModel, stores: StoresModel, canWrite: Boolean, compact: Boolean) {
+fun OverviewScreen(orders: OrdersModel, stores: StoresModel, sales: SalesModel, canWrite: Boolean, compact: Boolean) {
     val o by orders.state.collectAsStateWithLifecycle()
     val s by stores.state.collectAsStateWithLifecycle()
-    val sum = summarize(o.items)
+    val report by sales.state.collectAsStateWithLifecycle()
+    var days by remember { mutableStateOf(30) }
+    var error by remember { mutableStateOf<String?>(null) }
+    // Los días se cortan en la hora de la tienda.
+    val zone = s.items.firstOrNull()?.timezone ?: "America/Guayaquil"
+    LaunchedEffect(sales, days, zone) { error = sales.load(days, zone) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PageHeader("Resumen", "Últimos ${o.items.size} pedidos de tu organización", compact)
+        PageHeader("Resumen", "Ventas de los últimos $days días", compact)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(7, 30, 90).forEach { FilterChip(selected = days == it, onClick = { days = it }, label = { Text("$it días") }) }
+        }
+        ErrorText(error)
+        // Un informe de otra moneda no se suma: se muestra la de más ventas y las demás aparte.
+        val main = report?.currencies?.maxByOrNull { it.orders }
+        fun money(cents: Long) = main?.let { formatMoney(cents, it.currency) } ?: "—"
         val cards = listOf(
-            "Ventas confirmadas" to (sum.currency?.let { formatMoney(sum.revenueCents, it) } ?: "—"),
-            "Ticket promedio" to (sum.currency?.let { formatMoney(sum.averageCents, it) } ?: "—"),
-            "Pedidos" to "${sum.confirmed} / ${sum.orders}",
+            "Ventas confirmadas" to money(main?.salesCents ?: 0),
+            "Ticket promedio" to money(main?.let { if (it.orders == 0L) 0 else it.salesCents / it.orders } ?: 0),
+            "Pedidos" to "${main?.orders ?: 0}",
+            "Reembolsado" to money(main?.refundedCents ?: 0),
             "Por enviar" to "${o.items.count { it.toShip }}",
             "Tiendas activas" to "${s.items.count { it.active }}",
         )
-        // Rejilla fluida: 1 columna en móvil, 2–3 en tableta, 5 en escritorio.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (compact) 2 else 5) {
+        // Rejilla fluida: 2 columnas en móvil, 3 en el resto.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (compact) 2 else 3) {
             cards.forEach { (label, value) ->
                 Panel(Modifier.weight(1f).widthIn(min = 150.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(label, color = Brand.Muted, fontSize = 13.sp)
                         Text(value, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        report?.currencies?.filter { it != main }?.forEach { CellText("Además: ${formatMoney(it.salesCents, it.currency)} en ${it.orders} pedidos", muted = true) }
+        main?.let { m ->
+            val best = m.byDay.maxOfOrNull { it.salesCents } ?: 0
+            if (best > 0) FormSection("Días con ventas", "De más reciente a más antiguo") {
+                m.byDay.filter { it.salesCents > 0 }.reversed().take(14).forEach { day ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(day.date.takeLast(5), Modifier.width(48.dp), color = Brand.Muted, fontSize = 13.sp)
+                        LinearProgressIndicator(progress = { day.salesCents.toFloat() / best }, modifier = Modifier.weight(1f))
+                        Text(formatMoney(day.salesCents, m.currency), fontSize = 13.sp)
+                    }
+                }
+            }
+            if (m.topProducts.isNotEmpty()) FormSection("Más vendidos", "Importe antes de descuentos") {
+                m.topProducts.forEach { p ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("${p.quantity} × ${p.name}", Modifier.weight(1f), fontSize = 13.sp)
+                        Text(formatMoney(p.amountCents, m.currency), fontSize = 13.sp)
                     }
                 }
             }

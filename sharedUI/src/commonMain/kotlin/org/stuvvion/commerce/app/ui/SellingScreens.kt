@@ -199,6 +199,7 @@ fun MailPanel(model: MailModel, canWrite: Boolean) {
             if (!s.available) Text("El servidor de StuvCommerce todavía no tiene configurado el envío de correos.", color = Brand.Danger, fontSize = 13.sp)
             CellText("A tus compradores: ${if (s.customerEmails) "sí" else "no"}")
             CellText("A ti: ${if (!s.merchantEmails) "no" else s.contactEmail ?: "falta tu correo"}")
+            CellText("Aviso de carrito abandonado: ${if (s.cartReminders) "sí" else "no"}")
             if (canWrite) OutlinedButton(onClick = { editing = true }) { Text("Editar") }
         }
     }
@@ -208,11 +209,13 @@ fun MailPanel(model: MailModel, canWrite: Boolean) {
         var name by remember { mutableStateOf(s.senderName.orEmpty()) }
         var customers by remember { mutableStateOf(s.customerEmails) }
         var merchant by remember { mutableStateOf(s.merchantEmails) }
-        WriteDialog("Correos de los pedidos", { editing = false }, onSubmit = { model.save(email, name, customers, merchant) }) {
+        var reminders by remember { mutableStateOf(s.cartReminders) }
+        WriteDialog("Correos de los pedidos", { editing = false }, onSubmit = { model.save(email, name, customers, merchant, reminders) }) {
             Input(email, { email = it }, "Tu correo", keyboard = KeyboardType.Email, help = "Tus compradores te responden aquí")
             Input(name, { name = it }, "Nombre del remitente", help = "Vacío: el nombre de tu tienda")
             Toggle("Avisar al comprador", if (customers) "Recibe el estado de su pedido" else "No recibe ningún correo", customers) { customers = it }
             Toggle("Avisarme de los pedidos nuevos", if (merchant) "Te llega un correo por cada compra" else "No te llega ninguno", merchant) { merchant = it }
+            Toggle("Recordar carritos abandonados", if (reminders) "Un aviso al día siguiente, solo a quien lo permitió" else "No se envía ningún recordatorio", reminders) { reminders = it }
         }
     }
 }
