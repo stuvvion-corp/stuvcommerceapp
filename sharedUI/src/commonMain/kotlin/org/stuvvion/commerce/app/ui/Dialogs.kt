@@ -24,7 +24,7 @@ import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 
 @Composable
-fun CustomerDialog(model: CustomersModel, customer: Customer, canWrite: Boolean, onDismiss: () -> Unit) {
+fun CustomerDialog(model: CustomersModel, customer: Customer, canWrite: Boolean, onTrade: () -> Unit, onDismiss: () -> Unit) {
     var detail by remember { mutableStateOf<CustomerDetail?>(null) }
     var orders by remember { mutableStateOf<List<Order>>(emptyList()) }
     var name by remember { mutableStateOf(customer.name) }
@@ -64,6 +64,7 @@ fun CustomerDialog(model: CustomersModel, customer: Customer, canWrite: Boolean,
                         Text("#${o.id.take(8)} · ${formatMoney(o.totalCents, o.currency)}", Modifier.weight(1f), fontSize = 13.sp); OrderStatus(o)
                     }
                 }
+                if (customer.hasAccount) OutlinedButton(onClick = onTrade, enabled = !busy) { Text("Condiciones de empresa") }
                 if (canWrite) TextButton(onClick = { error = null; erasing = true }, enabled = !busy) { Text("Borrar datos personales", color = Brand.Danger) }
                 ErrorText(error)
             }

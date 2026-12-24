@@ -1,5 +1,7 @@
 package org.stuvvion.commerce.app.state
 
+import org.stuvvion.commerce.app.commerce.parseMoney
+import org.stuvvion.commerce.app.commerce.TradeAccount
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +86,10 @@ class StoresModel(private val api: CommerceApi, scope: CoroutineScope) : ListMod
     suspend fun create(code: String, name: String, currency: String, locale: String, timezone: String): String? {
         if (code.isBlank() || name.isBlank()) return "El código y el nombre son obligatorios"
         return write("Tienda creada") { api.createStore(CreateStore(code.trim(), name.trim(), currency.trim(), locale.trim(), timezone.trim())) }
+    }
+    suspend fun setRates(store: Store, text: String): String? {
+        val rates = parseRates(text) ?: return "Escribe cada tasa como EUR=0.92, separadas por comas"
+        return write("Monedas guardadas", conflict = "La tienda cambió mientras tanto") { api.updateStore(store.id, UpdateStore(displayRates = rates)) }
     }
     suspend fun setActive(store: Store, active: Boolean): String? =
         write(if (active) "Tienda activada" else "Tienda desactivada") { api.updateStore(store.id, UpdateStore(active = active)) }
@@ -215,6 +221,19 @@ class CustomersModel(private val api: CommerceApi, scope: CoroutineScope) : List
         return write("Cliente actualizado") { api.updateCustomer(c.id, UpdateCustomer(name.trim(), phone.trim())) }
     }
     suspend fun erase(c: Customer): String? = write("Datos personales borrados") { api.eraseCustomer(c.id) }
+
+    suspend fun trade(c: Customer) = api.trade(c.id)
+    suspend fun saveTrade(c: Customer, company: String, currency: String, discount: String, days: String, limit: String): String? {
+        if (company.isBlank()) return "Escribe la razón social"
+        val percent = discount.trim().toIntOrNull()?.takeIf { it in 0..90 } ?: return "El descuento va de 0 a 90"
+        val term = days.trim().toIntOrNull()?.takeIf { it in 0..180 } ?: return "Los días de crédito van de 0 a 180"
+        val cents = parseMoney(limit) ?: return "El cupo no es un importe válido"
+        return write("Condiciones guardadas", conflict = "El cliente necesita una cuenta en la tienda") { api.saveTrade(c.id, TradeAccount(company.trim(), currency, percent, term, cents)) }
+    }
+    suspend fun settle(c: Customer, ref: String) = when (val r = api.settleCharge(ref)) {
+        is ApiResult.Ok -> api.trade(c.id)
+        is ApiResult.Failure -> r
+    }
 }
 
 class PaymentsModel(private val api: CommerceApi, scope: CoroutineScope) : ListModel<Payment>(scope) {

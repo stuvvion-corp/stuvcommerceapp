@@ -37,7 +37,7 @@ fun OrderDialog(model: OrdersModel, order: Order, canWrite: Boolean, onDismiss: 
         title = { Text("Pedido #${order.id.take(8)}") },
         text = {
             DialogBody {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text(order.customerEmail, Modifier.weight(1f)); OrderStatus(order) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text(order.buyer, Modifier.weight(1f)); OrderStatus(order) }
                 Text(localTime(order.createdAt), color = Brand.Muted, fontSize = 13.sp)
                 HorizontalDivider(color = Brand.Border)
                 order.lines.forEach { l ->
@@ -53,6 +53,8 @@ fun OrderDialog(model: OrdersModel, order: Order, canWrite: Boolean, onDismiss: 
                     order.shippingMethod?.let { Amount("Envío: $it", order.shippingCents, order.currency) }
                 }
                 Amount("Total", order.totalCents, order.currency, bold = true)
+                if (order.giftCardCents > 0) Amount("Pagado con tarjeta regalo", order.giftCardCents, order.currency)
+                order.paidWith?.let { Text("Forma de pago: $it", color = Brand.Muted, fontSize = 13.sp) }
                 order.cancelReason?.let { Text("Motivo de la cancelación: $it", color = Brand.Danger, fontSize = 13.sp) }
                 if (shipment != null) {
                     HorizontalDivider(color = Brand.Border)
@@ -138,7 +140,7 @@ private fun ShipmentInfo(s: Shipment) {
 private fun RefundDialog(model: OrdersModel, order: Order, onDone: () -> Unit, onDismiss: () -> Unit) {
     var restock by remember { mutableStateOf(order.toShip) }
     ConfirmDialog(
-        DangerAction("Reembolsar", "¿Reembolsar ${formatMoney(order.totalCents, order.currency)}?", "Se devuelve el importe completo a ${order.customerEmail}. No se puede deshacer.") { model.refund(order, restock) },
+        DangerAction("Reembolsar", "¿Reembolsar ${formatMoney(order.totalCents, order.currency)}?", if (order.tender == null) "Se devuelve el importe completo a ${order.buyer}. No se puede deshacer." else "Se anula la venta completa. El dinero cobrado fuera de la pasarela lo devuelves tú; la tarjeta regalo recupera su saldo. No se puede deshacer.") { model.refund(order, restock) },
         onDone, onDismiss,
     ) { Toggle("Devolver los productos a las existencias", if (restock) "Vuelven a estar a la venta" else "No se suman", restock) { restock = it } }
 }

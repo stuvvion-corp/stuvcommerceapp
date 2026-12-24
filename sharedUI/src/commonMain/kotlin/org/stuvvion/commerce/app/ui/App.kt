@@ -25,9 +25,9 @@ import org.stuvvion.commerce.app.auth.SessionState
 import org.stuvvion.commerce.app.auth.SessionUser
 
 enum class Section(val label: String, val icon: ImageVector, val ownerOnly: Boolean = false) {
-    Overview("Resumen", AppIcons.Overview), Orders("Pedidos", AppIcons.Orders), Products("Productos", AppIcons.Products),
+    Overview("Resumen", AppIcons.Overview), Counter("Caja", AppIcons.Counter), Orders("Pedidos", AppIcons.Orders), Products("Productos", AppIcons.Products),
     Customers("Clientes", AppIcons.Customers), Payments("Pagos", AppIcons.Payments),
-    Shipping("Envíos", AppIcons.Shipping), Discounts("Descuentos", AppIcons.Discounts), Stores("Tiendas", AppIcons.Stores),
+    Shipping("Envíos", AppIcons.Shipping), Discounts("Descuentos", AppIcons.Discounts), GiftCards("Tarjetas regalo", AppIcons.GiftCards), Stores("Tiendas", AppIcons.Stores),
     Observability("Observabilidad", AppIcons.Observability, ownerOnly = true)
 }
 
@@ -78,7 +78,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(user.organizationId) { container.orders.refresh(); container.stores.refresh(); container.products.refresh()
         container.customers.refresh(); container.payments.refresh(); container.categories.refresh()
-        container.shipping.refresh(); container.discounts.refresh(); container.storeKeys.refresh()
+        container.shipping.refresh(); container.discounts.refresh(); container.storeKeys.refresh(); container.giftCards.refresh()
         if (user.canWrite) container.payments.loadAccount()
     }
     val stores by container.stores.state.collectAsStateWithLifecycle()
@@ -100,9 +100,11 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(if (compact) 16.dp else 28.dp).widthIn(max = 1400.dp)) {
                     when (section) {
                         Section.Overview -> OverviewScreen(container.orders, container.stores, container.sales, user.canWrite, cards)
+                        Section.Counter -> PosScreen(container.pos, compact) { container.orders.refresh() }
+                        Section.GiftCards -> GiftCardsScreen(container.giftCards, currency, user.canWrite, cards)
                         Section.Orders -> OrdersScreen(container.orders, user.canWrite, cards)
                         Section.Products -> ProductsScreen(container.products, container.categories, currency, user.canWrite, cards) { scroll.scrollTo(0) }
-                        Section.Customers -> CustomersScreen(container.customers, user.canWrite, cards)
+                        Section.Customers -> CustomersScreen(container.customers, currency, user.canWrite, cards)
                         Section.Payments -> PaymentsScreen(container.payments, user.canWrite, cards)
                         Section.Shipping -> ShippingScreen(container.shipping, currency, user.canWrite, cards)
                         Section.Discounts -> DiscountsScreen(container.discounts, currency, user.canWrite, cards)
@@ -189,7 +191,7 @@ private fun CompactTopBar(user: SessionUser, signOut: () -> Unit) {
 /** Mensajes de confirmación de las escrituras en un único SnackbarHost. */
 @Composable
 private fun Notices(container: AppContainer, host: SnackbarHostState) {
-    listOf(container.stores, container.storeKeys, container.orders, container.products, container.categories, container.customers, container.payments, container.shipping, container.discounts).forEach { model ->
+    listOf(container.stores, container.storeKeys, container.orders, container.products, container.categories, container.customers, container.payments, container.shipping, container.discounts, container.giftCards).forEach { model ->
         val state by model.state.collectAsStateWithLifecycle()
         LaunchedEffect(state.notice) { state.notice?.let { host.showSnackbar(it); model.dismissNotice() } }
     }

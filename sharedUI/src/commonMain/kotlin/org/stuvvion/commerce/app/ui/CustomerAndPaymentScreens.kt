@@ -16,9 +16,10 @@ import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 
 @Composable
-fun CustomersScreen(model: CustomersModel, canWrite: Boolean, compact: Boolean) {
+fun CustomersScreen(model: CustomersModel, currency: String, canWrite: Boolean, compact: Boolean) {
     val st by model.state.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf<Customer?>(null) }
+    var trading by remember { mutableStateOf<Customer?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PageHeader("Clientes", "Con cuenta en tu tienda o que compraron como invitados", compact)
         SearchField(st.query, model::search, "Buscar por nombre o correo", Modifier.fillMaxWidth())
@@ -42,7 +43,8 @@ fun CustomersScreen(model: CustomersModel, canWrite: Boolean, compact: Boolean) 
             }
         }
     }
-    opened?.let { c -> CustomerDialog(model, c, canWrite) { opened = null } }
+    opened?.let { c -> CustomerDialog(model, c, canWrite, { opened = null; trading = c }) { opened = null } }
+    trading?.let { c -> TradeDialog(model, c, currency, canWrite) { trading = null } }
 }
 
 @Composable

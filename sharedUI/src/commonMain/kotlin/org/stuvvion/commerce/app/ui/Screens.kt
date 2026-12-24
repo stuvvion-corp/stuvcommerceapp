@@ -125,6 +125,7 @@ fun StoresScreen(model: StoresModel, keys: StoreKeysModel, mail: MailModel, invo
                 }
             }
         }
+        DisplayCurrenciesPanel(model, st.items, canWrite)
         MailPanel(mail, canWrite)
         InvoicingPanel(invoicing, canWrite)
         StoreKeysPanel(keys, st.items.filter { it.active }, canWrite)
@@ -156,7 +157,7 @@ private fun OrdersTable(model: OrdersModel, items: List<Order>, canWrite: Boolea
         items,
         listOf(
             TableColumn("Pedido", 1.4f) { o: Order -> CellText("#" + o.id.take(8), bold = true) },
-            TableColumn("Cliente", 3f) { o -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Avatar(o.customerEmail); CellText(o.customerEmail) } },
+            TableColumn("Cliente", 3f) { o -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Avatar(o.buyer); CellText(o.buyer) } },
             TableColumn("Fecha", 2f) { CellText(localTime(it.createdAt), muted = true) },
             TableColumn("Total", 1.6f) { CellText(formatMoney(it.totalCents, it.currency), bold = true) },
             TableColumn("Estado", 1.4f) { OrderStatus(it) },
@@ -165,8 +166,8 @@ private fun OrdersTable(model: OrdersModel, items: List<Order>, canWrite: Boolea
         compact, key = { it.id },
     ) { o ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(o.customerEmail, 40.dp)
-            Column(Modifier.weight(1f)) { CellText(o.customerEmail, bold = true); CellText("${formatMoney(o.totalCents, o.currency)} · #${o.id.take(8)}", muted = true) }
+            Avatar(o.buyer, 40.dp)
+            Column(Modifier.weight(1f)) { CellText(o.buyer, bold = true); CellText("${formatMoney(o.totalCents, o.currency)} · #${o.id.take(8)}", muted = true) }
             Column(horizontalAlignment = Alignment.End) { OrderStatus(o); TextButton(onClick = { opened = o }) { Text("Ver") } }
         }
     }

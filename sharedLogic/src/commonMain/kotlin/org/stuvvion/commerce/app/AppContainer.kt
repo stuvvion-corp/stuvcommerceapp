@@ -1,5 +1,7 @@
 package org.stuvvion.commerce.app
 
+import org.stuvvion.commerce.app.state.PosModel
+import org.stuvvion.commerce.app.state.GiftCardsModel
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -46,4 +48,6 @@ class AppContainer(
     val customers = CustomersModel(api, scope)
     val payments = PaymentsModel(api, scope)
     val observability = ObservabilityModel(api, scope)
+    val giftCards = GiftCardsModel(api, scope)
+    val pos = PosModel(api)
 }

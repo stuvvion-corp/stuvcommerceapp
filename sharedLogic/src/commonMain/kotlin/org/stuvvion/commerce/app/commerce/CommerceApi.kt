@@ -5,6 +5,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
@@ -88,6 +89,15 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
         call { get("$base/observability/requests", it) { parameter("period", period); parameter("limit", limit); if (status != null) parameter("status", status); if (before != null) parameter("before", before) } }
     /** URL que el comercio registra en Nuvei para recibir los avisos de pago. */
     fun webhookUrl(account: NuveiAccount): String = config.commerce + account.webhookPath
+
+    suspend fun giftCards(): ApiResult<List<GiftCard>> = call { get("$base/gift-cards", it) }
+    suspend fun issueGiftCard(body: IssueGiftCard): ApiResult<GiftCard> = call { post("$base/gift-cards", it) { json(body) } }
+    suspend fun setGiftCardActive(id: String, active: Boolean): ApiResult<GiftCard> = call { put("$base/gift-cards/$id/status", it) { json(GiftCardStatus(active)) } }
+    suspend fun posQuote(body: PosQuoteRequest): ApiResult<Quote> = call { post("$base/pos/quote", it) { json(body) } }
+    suspend fun posSale(key: String, body: PosSaleRequest): ApiResult<CheckoutView> = call { post("$base/pos/sales", it) { header("Idempotency-Key", key); json(body) } }
+    suspend fun trade(customerId: String): ApiResult<TradeStatement> = call { get("$base/customers/$customerId/trade", it) }
+    suspend fun saveTrade(customerId: String, body: TradeAccount): ApiResult<TradeStatement> = call { put("$base/customers/$customerId/trade", it) { json(body) } }
+    suspend fun settleCharge(ref: String): ApiResult<AccountCharge> = call { post("$base/customers/charges/$ref/settle", it) {} }
 
     private fun HttpRequestBuilder.json(body: Any) { contentType(ContentType.Application.Json); setBody(body) }
 
