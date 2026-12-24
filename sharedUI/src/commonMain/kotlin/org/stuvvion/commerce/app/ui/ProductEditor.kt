@@ -48,7 +48,9 @@ fun ProductEditor(model: ProductsModel, categories: CategoriesModel, product: Pr
             FieldRow(compact, { m -> Input(draft.brand, { draft = draft.copy(brand = it) }, "Marca", m) }, { m -> Input(draft.currency, { draft = draft.copy(currency = it) }, "Moneda", m) })
             Choice("Estado", listOf(ProductStatus.ACTIVE to "Publicado: se ve en la tienda", ProductStatus.DRAFT to "Borrador: solo lo ves tú", ProductStatus.ARCHIVED to "Archivado: ya no lo vendes"), draft.status) { draft = draft.copy(status = it) }
         }
-        FormSection("Fotos", "La primera es la portada. Pega la dirección https de cada foto.") { Photos(draft.images, draft.name) { draft = draft.copy(images = it) } }
+        FormSection("Fotos", "La primera es la portada. Súbelas desde este dispositivo o pega su dirección https.") {
+            Photos(draft.images, draft.name, { draft = draft.copy(images = it) }, model::uploadPhoto, { url -> draft = draft.copy(images = draft.images + ProductImage(url)) })
+        }
         FormSection("Opciones", "Si se vende en varias tallas, colores o tamaños, escribe los valores separados por comas.") {
             draft.options.forEachIndexed { i, o ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,7 +108,25 @@ private fun VariantFields(v: VariantDraft, compact: Boolean, change: ((VariantDr
 }
 
 @Composable
-private fun Photos(images: List<ProductImage>, name: String, onChange: (List<ProductImage>) -> Unit) {
+private fun Photos(
+    images: List<ProductImage>, name: String, onChange: (List<ProductImage>) -> Unit,
+    upload: suspend (ByteArray) -> Pair<String?, String?>, onUploaded: (String) -> Unit,
+) {
+    var uploading by remember { mutableStateOf(0) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val pick = rememberPhotoPicker { photos ->
+        problem = null
+        uploading = photos.size
+        scope.launch {
+            // Una a una: se conserva el orden elegido y la portada es la primera.
+            for (bytes in photos) {
+                if (bytes.size > MAX_PHOTO_BYTES) problem = "Una foto pesa más de 5 MB. Redúcela y vuelve a intentarlo."
+                else upload(bytes).let { (url, error) -> url?.let(onUploaded); error?.let { problem = it } }
+                uploading--
+            }
+        }
+    }
     images.forEachIndexed { i, image ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Photo(image.url, name, 64.dp)
@@ -119,6 +139,8 @@ private fun Photos(images: List<ProductImage>, name: String, onChange: (List<Pro
             }
         }
     }
+    Button(onClick = pick, enabled = uploading == 0) { Text(if (uploading == 0) "Subir fotos" else "Subiendo ($uploading)…") }
+    ErrorText(problem)
     var url by remember { mutableStateOf("") }
     val clean = url.trim()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

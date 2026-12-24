@@ -33,6 +33,7 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.androidx.lifecycle.runtimeCompose)
         }
+        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
         commonTest.dependencies { implementation(libs.kotlin.test) }
     }
 }
