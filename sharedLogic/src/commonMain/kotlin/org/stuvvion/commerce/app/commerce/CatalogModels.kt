@@ -21,7 +21,7 @@ data class Variant(
 data class Product(
     val id: String, val slug: String, val name: String, val description: String = "", val brand: String? = null, val status: ProductStatus, val currency: String,
     val options: List<ProductOption> = emptyList(), val variants: List<Variant>, val images: List<ProductImage> = emptyList(), val categoryIds: List<String> = emptyList(),
-    val seoTitle: String? = null, val seoDescription: String? = null,
+    val seoTitle: String? = null, val seoDescription: String? = null, val vatPercent: Int? = null,
 ) {
     /** "USD 12.50", o el rango si sus variantes cuestan distinto. */
     fun priceLabel(): String {
@@ -39,7 +39,7 @@ data class ProductPage(val items: List<Product>, val nextPage: Int? = null)
 @Serializable
 data class SaveProduct(
     val name: String, val currency: String, val variants: List<SaveVariant>, val slug: String? = null, val description: String, val brand: String? = null, val status: ProductStatus,
-    val options: List<ProductOption>, val images: List<ProductImage>, val categoryIds: List<String>, val seoTitle: String? = null, val seoDescription: String? = null,
+    val options: List<ProductOption>, val images: List<ProductImage>, val categoryIds: List<String>, val seoTitle: String? = null, val seoDescription: String? = null, val vatPercent: Int? = null,
 )
 
 @Serializable
