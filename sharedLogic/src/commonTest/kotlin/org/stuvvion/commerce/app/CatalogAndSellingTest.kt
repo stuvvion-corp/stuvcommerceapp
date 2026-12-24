@@ -182,12 +182,13 @@ class CatalogAndSellingTest {
             json("""{"available":true,"contactEmail":${if (sent.isEmpty()) "null" else "\"yo@tienda.ec\""},"senderName":null,"customerEmails":true,"merchantEmails":true}""")
         })
         assertNull(model.load())
-        assertEquals("Escribe tu correo para recibir los pedidos nuevos", model.save("", "", true, true))
-        assertEquals("El correo de contacto no es válido", model.save("yo@tienda", "", true, true))
-        assertEquals("El nombre no puede llevar comillas ni los signos < >", model.save("yo@tienda.ec", "Mi <tienda>", true, true))
+        assertEquals("Escribe tu correo para recibir los pedidos nuevos", model.save("", "", true, true, true))
+        assertEquals("El correo de contacto no es válido", model.save("yo@tienda", "", true, true, true))
+        assertEquals("El nombre no puede llevar comillas ni los signos < >", model.save("yo@tienda.ec", "Mi <tienda>", true, true, true))
         assertEquals("", sent)
-        assertNull(model.save(" yo@tienda.ec ", " ", true, true))
+        assertNull(model.save(" yo@tienda.ec ", " ", true, true, true))
         assertTrue("\"contactEmail\":\"yo@tienda.ec\"" in sent && "\"customerEmails\":true" in sent, sent)
+        assertTrue("\"cartReminders\":true" in sent, sent)
         assertEquals("yo@tienda.ec", model.state.value?.contactEmail)
     }
 

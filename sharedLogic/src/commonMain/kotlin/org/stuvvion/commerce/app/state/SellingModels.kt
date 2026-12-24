@@ -129,12 +129,12 @@ class MailModel(private val api: CommerceApi) {
 
     /** Devuelve el error, o null si salió bien. */
     suspend fun load(): String? = keep(api.mailSettings())
-    suspend fun save(contactEmail: String, senderName: String, customerEmails: Boolean, merchantEmails: Boolean): String? {
+    suspend fun save(contactEmail: String, senderName: String, customerEmails: Boolean, merchantEmails: Boolean, cartReminders: Boolean): String? {
         val email = contactEmail.trim()
         if (email.isNotEmpty() && !Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+").matches(email)) return "El correo de contacto no es válido"
         if (merchantEmails && email.isEmpty()) return "Escribe tu correo para recibir los pedidos nuevos"
         if (senderName.any { it in "<>\"" }) return "El nombre no puede llevar comillas ni los signos < >"
-        return keep(api.saveMailSettings(SaveMailSettings(email.ifEmpty { null }, senderName.trim().ifEmpty { null }, customerEmails, merchantEmails)))
+        return keep(api.saveMailSettings(SaveMailSettings(email.ifEmpty { null }, senderName.trim().ifEmpty { null }, customerEmails, merchantEmails, cartReminders)))
     }
     private fun keep(r: ApiResult<MailSettings>): String? = when (r) {
         is ApiResult.Ok -> { _state.update { r.value }; null }
