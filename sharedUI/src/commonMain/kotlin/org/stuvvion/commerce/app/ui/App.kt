@@ -99,7 +99,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
             Box(m.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(if (compact) 16.dp else 28.dp).widthIn(max = 1400.dp)) {
                     when (section) {
-                        Section.Overview -> OverviewScreen(container.orders, container.stores, user.canWrite, cards)
+                        Section.Overview -> OverviewScreen(container.orders, container.stores, container.sales, user.canWrite, cards)
                         Section.Orders -> OrdersScreen(container.orders, user.canWrite, cards)
                         Section.Products -> ProductsScreen(container.products, container.categories, currency, user.canWrite, cards) { scroll.scrollTo(0) }
                         Section.Customers -> CustomersScreen(container.customers, user.canWrite, cards)

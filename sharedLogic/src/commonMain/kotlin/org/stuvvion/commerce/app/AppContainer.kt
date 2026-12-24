@@ -10,6 +10,7 @@ import org.stuvvion.commerce.app.auth.TokenStore
 import org.stuvvion.commerce.app.commerce.CommerceApi
 import org.stuvvion.commerce.app.core.AppConfig
 import org.stuvvion.commerce.app.core.platformHttpClient
+import org.stuvvion.commerce.app.state.SalesModel
 import org.stuvvion.commerce.app.state.CategoriesModel
 import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.DiscountsModel
@@ -41,6 +42,7 @@ class AppContainer(
     val mail = MailModel(api)
     val invoicing = InvoicingModel(api)
     val orders = OrdersModel(api, scope)
+    val sales = SalesModel(api)
     val customers = CustomersModel(api, scope)
     val payments = PaymentsModel(api, scope)
     val observability = ObservabilityModel(api, scope)

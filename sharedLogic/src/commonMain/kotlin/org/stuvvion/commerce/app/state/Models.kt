@@ -251,12 +251,3 @@ class PaymentsModel(private val api: CommerceApi, scope: CoroutineScope) : ListM
 }
 
 /** Indicadores del resumen calculados de los últimos pedidos (analítica real: pendiente del backend, Documento Maestro §3.15). */
-data class Summary(val orders: Int, val confirmed: Int, val revenueCents: Long, val currency: String?, val averageCents: Long)
-
-fun summarize(orders: List<Order>): Summary {
-    val ok = orders.filter { it.status == "CONFIRMED" }
-    val currency = ok.groupBy { it.currency }.maxByOrNull { it.value.size }?.key
-    val revenue = ok.filter { it.currency == currency }.sumOf { it.totalCents }
-    val n = ok.count { it.currency == currency }
-    return Summary(orders.size, ok.size, revenue, currency, if (n == 0) 0 else revenue / n)
-}
