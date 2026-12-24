@@ -8,14 +8,14 @@ import kotlinx.serialization.Serializable
 data class Store(
     val id: String, val code: String, val name: String, val status: String,
     val defaultCurrency: String, val defaultLocale: String, val timezone: String,
-    val createdAt: String, val updatedAt: String,
+    val createdAt: String, val updatedAt: String, val displayRates: Map<String, Double> = emptyMap(),
 ) { val active: Boolean get() = status == "ACTIVE" }
 
 @Serializable
 data class CreateStore(val code: String, val name: String, val defaultCurrency: String, val defaultLocale: String, val timezone: String)
 
 @Serializable
-data class UpdateStore(val name: String? = null, val defaultCurrency: String? = null, val defaultLocale: String? = null, val timezone: String? = null, val active: Boolean? = null)
+data class UpdateStore(val name: String? = null, val defaultCurrency: String? = null, val defaultLocale: String? = null, val timezone: String? = null, val active: Boolean? = null, val displayRates: Map<String, Double>? = null)
 
 @Serializable
 data class OrderLine(val sku: String, val name: String, val quantity: Int, val unitCents: Long)
@@ -25,7 +25,13 @@ data class Order(
     val id: String, val status: String, val customerEmail: String, val currency: String,
     val subtotalCents: Long, val discountCents: Long = 0, val discountCode: String? = null, val shippingCents: Long = 0, val shippingMethod: String? = null, val totalCents: Long,
     val cancelReason: String? = null, val lines: List<OrderLine>, val shipment: Shipment? = null, val createdAt: String,
+    val giftCardCents: Long = 0,
+    /** CASH, CARD_TERMINAL, TRANSFER (mostrador) o ACCOUNT (a crédito); null = pagado en línea. */
+    val tender: String? = null,
 ) {
+    /** A quién se le vendió, para listas y títulos. */
+    val buyer: String get() = customerEmail.ifBlank { "Venta de mostrador" }
+    val paidWith: String? get() = when (tender) { "CASH" -> "Efectivo"; "CARD_TERMINAL" -> "Datáfono"; "TRANSFER" -> "Transferencia"; "ACCOUNT" -> "A crédito"; else -> null }
     /** Pagado y todavía sin enviar. */
     val toShip: Boolean get() = status == "CONFIRMED" && shipment?.status == "CREATED"
 }

@@ -19,6 +19,8 @@ object AppIcons {
     val Discounts = icon("M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z M8 8h.01")
     val Stores = icon("M4 10v11h16V10 M3 10l2-6h14l2 6z M9 21v-6h6v6")
     val Observability = icon("M3 12h4l3 8 4-16 3 8h4")
+    val Counter = icon("M4 10h16v10H4z M7 10V4h10v6 M9 14h.01 M12 14h.01 M15 14h.01 M9 17h6")
+    val GiftCards = icon("M3 9h18v4H3z M5 13v8h14v-8 M12 9v12 M12 9C10 3 4 5 8 9 M12 9c2-6 8-4 4 0")
     val More = icon("M5 12h.01 M12 12h.01 M19 12h.01", width = 3f)
 
     private fun icon(path: String, width: Float = 1.8f): ImageVector = ImageVector.Builder(defaultWidth = 20.dp, defaultHeight = 20.dp, viewportWidth = 24f, viewportHeight = 24f)
