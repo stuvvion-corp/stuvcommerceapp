@@ -1,5 +1,6 @@
 package org.stuvvion.commerce.app.ui
 
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -86,6 +87,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
     val scroll = rememberScrollState()
     LaunchedEffect(section) { scroll.scrollTo(0) }
     val sections = sectionsFor(user)
+    val team by produceState("STUVVION", user.organizationId) { container.api.team().getOrNull()?.organizationName?.let { value = it } }
     val moreSections = sections.drop(PRIMARY_SECTIONS)
     val snackbar = remember { SnackbarHostState() }
     Notices(container, snackbar)
@@ -145,7 +147,7 @@ fun Shell(container: AppContainer, user: SessionUser) {
                 content(Modifier.weight(1f))
             }
             WidthClass.Expanded -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-                Sidebar(sections, section, { section = it }, user) { scope.launch { container.session.signOut() } }
+                Sidebar(sections, section, { section = it }, user, team) { scope.launch { container.session.signOut() } }
                 content(Modifier.weight(1f))
             }
         }
@@ -153,9 +155,9 @@ fun Shell(container: AppContainer, user: SessionUser) {
 }
 
 @Composable
-private fun Sidebar(sections: List<Section>, current: Section, select: (Section) -> Unit, user: SessionUser, signOut: () -> Unit) {
+private fun Sidebar(sections: List<Section>, current: Section, select: (Section) -> Unit, user: SessionUser, team: String, signOut: () -> Unit) {
     Column(Modifier.fillMaxHeight().width(248.dp).background(Brand.Sidebar).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("StuvCommerce", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(8.dp, 6.dp, 8.dp, 18.dp))
+        TeamHeader(team, Modifier.padding(bottom = 12.dp), color = Color.White)
         sections.forEach { s ->
             val selected = s == current
             Row(
