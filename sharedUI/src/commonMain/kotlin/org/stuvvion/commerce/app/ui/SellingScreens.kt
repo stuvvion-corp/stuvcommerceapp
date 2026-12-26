@@ -177,7 +177,7 @@ fun StoreKeysPanel(model: StoreKeysModel, stores: List<Store>, canWrite: Boolean
         }
     }
     created?.let { key ->
-        AlertDialog(
+        AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
             onDismissRequest = {},
             title = { Text("Copia tu clave") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Text("No la volverás a ver. Si la pierdes, crea otra."); SelectionContainer { Text(key, fontWeight = FontWeight.Medium, fontSize = 13.sp) } } },

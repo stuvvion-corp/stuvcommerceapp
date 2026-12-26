@@ -163,7 +163,7 @@ fun GiftCardsScreen(model: GiftCardsModel, currency: String, canWrite: Boolean, 
         }
     }
     issued?.let { code ->
-        AlertDialog(
+        AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
             onDismissRequest = {},
             title = { Text("Entrega este código") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Text("No lo volverás a ver."); SelectionContainer { Text(code, fontWeight = FontWeight.SemiBold, fontSize = 20.sp) } } },

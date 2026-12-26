@@ -32,7 +32,7 @@ fun OrderDialog(model: OrdersModel, order: Order, canWrite: Boolean, onDismiss: 
     fun ship(delivered: Boolean) { busy = true; scope.launch { error = model.ship(order, carrier, tracking, trackingUrl, delivered); busy = false; if (error == null) onDismiss() } }
 
     if (refunding) return RefundDialog(model, order, onDismiss) { refunding = false }
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Pedido #${order.id.take(8)}") },
         text = {

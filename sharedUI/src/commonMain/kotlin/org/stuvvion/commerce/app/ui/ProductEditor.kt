@@ -84,7 +84,7 @@ fun ProductEditor(model: ProductsModel, categories: CategoriesModel, product: Pr
         ErrorText(error)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
     }
-    if (leaving) AlertDialog(
+    if (leaving) AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { leaving = false },
         title = { Text("¿Salir sin guardar?") },
         text = { Text("Se perderán los cambios de este producto.") },
