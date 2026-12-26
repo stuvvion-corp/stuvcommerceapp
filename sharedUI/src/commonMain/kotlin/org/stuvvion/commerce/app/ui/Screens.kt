@@ -194,7 +194,7 @@ fun FormDialog(title: String, fields: List<Field>, onDismiss: () -> Unit, onSubm
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(title) },
         text = {

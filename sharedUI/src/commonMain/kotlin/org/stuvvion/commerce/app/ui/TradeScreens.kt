@@ -39,7 +39,7 @@ internal fun TradeDialog(model: CustomersModel, customer: Customer, currency: St
     }
     LaunchedEffect(customer.id) { show(model.trade(customer)) }
 
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Cliente de empresa") },
         text = {

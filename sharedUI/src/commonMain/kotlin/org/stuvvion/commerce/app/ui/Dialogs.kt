@@ -39,13 +39,13 @@ fun CustomerDialog(model: CustomersModel, customer: Customer, canWrite: Boolean,
     }
     fun run(op: suspend () -> String?) { busy = true; scope.launch { error = op(); busy = false; if (error == null) onDismiss() } }
 
-    if (erasing) AlertDialog(
+    if (erasing) AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) erasing = false },
         title = { Text("¿Borrar los datos de este cliente?") },
         text = { DialogBody { Text("Se borran su nombre, teléfono, direcciones y acceso. No se puede deshacer. Sus pedidos se conservan."); ErrorText(error) } },
         confirmButton = { Button(enabled = !busy, onClick = { run { model.erase(customer) } }, colors = ButtonDefaults.buttonColors(containerColor = Brand.Danger)) { Text(if (busy) "Borrando…" else "Borrar datos") } },
         dismissButton = { TextButton(onClick = { erasing = false }, enabled = !busy) { Text("Cancelar") } },
-    ) else AlertDialog(
+    ) else AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(customer.email) },
         text = {
@@ -82,7 +82,7 @@ fun ResolvePaymentDialog(model: PaymentsModel, payment: Payment, onDismiss: () -
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun run(op: suspend () -> String?) { busy = true; scope.launch { error = op(); busy = false; if (error == null) onDismiss() } }
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Pago de ${formatMoney(payment.amountCents, payment.currency)} sin confirmar") },
         text = {
@@ -115,7 +115,7 @@ fun NuveiDialog(model: PaymentsModel, account: NuveiAccount, onDismiss: () -> Un
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text("Cuenta de Nuvei") },
         text = {

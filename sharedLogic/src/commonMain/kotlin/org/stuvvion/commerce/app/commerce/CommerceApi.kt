@@ -24,6 +24,9 @@ import org.stuvvion.commerce.app.core.safeCall
 class CommerceApi(private val config: AppConfig, private val http: HttpClient, private val session: SessionManager) {
     private val base get() = "${config.commerce}/api/v1/admin"
 
+    /** Organización de la cuenta (Management), para el selector de equipos. */
+    suspend fun team(): ApiResult<Team> = call { get("${config.managementUrl.trimEnd('/')}/api/v1/tenant/me", it) }
+
     suspend fun stores(): ApiResult<List<Store>> = call { get("$base/stores", it) }
     suspend fun createStore(body: CreateStore): ApiResult<Store> = call { post("$base/stores", it) { json(body) } }
     suspend fun updateStore(id: String, body: UpdateStore): ApiResult<Store> = call { patch("$base/stores/$id", it) { json(body) } }
@@ -117,3 +120,6 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
         return first
     }
 }
+
+@kotlinx.serialization.Serializable
+data class Team(val organizationName: String? = null)

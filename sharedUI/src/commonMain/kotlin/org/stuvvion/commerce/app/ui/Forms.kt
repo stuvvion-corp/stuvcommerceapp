@@ -71,7 +71,7 @@ internal fun ConfirmDialog(action: DangerAction, onDone: () -> Unit, onDismiss: 
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(action.question) },
         text = { DialogBody { Text(action.consequence); options(); ErrorText(error) } },
@@ -93,7 +93,7 @@ internal fun WriteDialog(title: String, onDismiss: () -> Unit, onSubmit: suspend
     var confirming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     if (confirming && danger != null) return ConfirmDialog(danger, onDismiss, { confirming = false })
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(title) },
         text = { DialogBody { content(); if (danger != null) TextButton(onClick = { confirming = true }, enabled = !saving) { Text(danger.label, color = Brand.Danger) }; ErrorText(error) } },
