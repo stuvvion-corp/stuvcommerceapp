@@ -84,6 +84,8 @@ class CommerceApi(private val config: AppConfig, private val http: HttpClient, p
     suspend fun payments(before: String? = null, limit: Int = 50): ApiResult<PaymentPage> =
         call { get("$base/payments", it) { parameter("limit", limit); if (before != null) parameter("before", before) } }
     suspend fun resolvePayment(id: String, body: ResolvePayment): ApiResult<Payment> = call { post("$base/payments/$id/resolve", it) { json(body) } }
+    suspend fun integrations(): ApiResult<List<GatewayIntegration>> = call { get("$base/integrations", it) }
+    suspend fun saveIntegration(provider: String, body: SaveIntegration): ApiResult<GatewayIntegration> = call { put("$base/integrations/$provider", it) { json(body) } }
     suspend fun nuveiAccount(): ApiResult<NuveiAccount> = call { get("$base/payments/nuvei", it) }
     suspend fun saveNuveiAccount(body: SaveNuveiAccount): ApiResult<NuveiAccount> = call { put("$base/payments/nuvei", it) { json(body) } }
     /** Solo el propietario. [period]: `24h`, `7d` o `30d`. */

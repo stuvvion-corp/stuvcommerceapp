@@ -87,13 +87,13 @@ fun ResolvePaymentDialog(model: PaymentsModel, payment: Payment, onDismiss: () -
         title = { Text("Pago de ${formatMoney(payment.amountCents, payment.currency)} sin confirmar") },
         text = {
             DialogBody {
-                Text("Busca en tu panel de Nuvei esta referencia:")
+                Text("Busca en el panel de tu pasarela esta referencia:")
                 SelectionContainer { Text(payment.id, fontWeight = FontWeight.Medium, fontSize = 13.sp) }
-                Text("Si aparece, copia el id de la transacción y lo comprobamos con Nuvei.")
+                Text("Si aparece, copia el id de la transacción y lo comprobamos con la pasarela.")
                 OutlinedTextField(transaction, { transaction = it }, label = { Text("Id de la transacción") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (payment.transactionId == null) {
                     Text("Si no aparece, no se cobró: el pedido se cancela y el comprador puede volver a pagar.")
-                    OutlinedButton(enabled = !busy, onClick = { run { model.markNotCharged(payment) } }) { Text("No aparece en Nuvei") }
+                    OutlinedButton(enabled = !busy, onClick = { run { model.markNotCharged(payment) } }) { Text("No aparece en la pasarela") }
                 }
                 ErrorText(error)
             }

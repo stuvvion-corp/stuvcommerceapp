@@ -63,7 +63,7 @@ class CustomersAndPaymentsTest {
         }
         val model = PaymentsModel(api, models)
         assertTrue(pending.needsAttention)
-        assertEquals("Escribe el id de la transacción que aparece en Nuvei", model.confirm(pending, " "))
+        assertEquals("Escribe el id de la transacción que aparece en tu pasarela", model.confirm(pending, " "))
         assertNull(model.confirm(pending, " PR-1 "))
         assertNull(model.markNotCharged(pending))
         assertEquals(listOf("""{"transactionId":"PR-1"}""", "{}"), bodies)

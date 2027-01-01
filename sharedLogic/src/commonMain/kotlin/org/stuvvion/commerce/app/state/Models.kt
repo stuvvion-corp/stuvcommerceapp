@@ -17,7 +17,9 @@ import org.stuvvion.commerce.app.commerce.Category
 import org.stuvvion.commerce.app.commerce.CreateStore
 import org.stuvvion.commerce.app.commerce.Customer
 import org.stuvvion.commerce.app.commerce.CustomerDetail
+import org.stuvvion.commerce.app.commerce.GatewayIntegration
 import org.stuvvion.commerce.app.commerce.NuveiAccount
+import org.stuvvion.commerce.app.commerce.SaveIntegration
 import org.stuvvion.commerce.app.commerce.Order
 import org.stuvvion.commerce.app.commerce.OrderInvoice
 import org.stuvvion.commerce.app.commerce.Payment
@@ -248,15 +250,19 @@ class PaymentsModel(private val api: CommerceApi, scope: CoroutineScope) : ListM
         item.id.startsWith(query) || item.orderId.startsWith(query) || item.transactionId?.lowercase()?.contains(query) == true
 
     /** Solo el propietario puede ver la cuenta. */
-    fun loadAccount() = scope.launch { api.nuveiAccount().getOrNull()?.let { a -> _account.update { a } } }
+    fun loadAccount() = scope.launch {
+        // Con varias pasarelas se configuran en Integraciones: la cuenta de Nuvei propia de la tienda no se usa.
+        if (api.integrations().getOrNull().orEmpty().isNotEmpty()) return@launch
+        api.nuveiAccount().getOrNull()?.let { a -> _account.update { a } }
+    }
     fun webhookUrl(a: NuveiAccount): String = api.webhookUrl(a)
 
     suspend fun confirm(p: Payment, transactionId: String): String? {
-        if (transactionId.isBlank()) return "Escribe el id de la transacción que aparece en Nuvei"
-        return write("Pago resuelto", conflict = "Esa transacción es de otro pago o Nuvei todavía no la ha decidido") { api.resolvePayment(p.id, ResolvePayment(transactionId.trim())) }
+        if (transactionId.isBlank()) return "Escribe el id de la transacción que aparece en tu pasarela"
+        return write("Pago resuelto", conflict = "Esa transacción es de otro pago o la pasarela todavía no la ha decidido") { api.resolvePayment(p.id, ResolvePayment(transactionId.trim())) }
     }
     suspend fun markNotCharged(p: Payment): String? =
-        write("Pago marcado como no cobrado", conflict = "Este pago ya tiene una transacción en Nuvei o se resolvió mientras tanto") { api.resolvePayment(p.id, ResolvePayment()) }
+        write("Pago marcado como no cobrado", conflict = "Este pago ya tiene una transacción en la pasarela o se resolvió mientras tanto") { api.resolvePayment(p.id, ResolvePayment()) }
 
     suspend fun saveAccount(live: Boolean, appCode: String, appKey: String, clientCode: String, clientKey: String, vat: String, enabled: Boolean): String? {
         val percent = vat.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it < 100 } ?: return "El IVA debe ser un porcentaje, por ejemplo 15"
@@ -265,6 +271,21 @@ class PaymentsModel(private val api: CommerceApi, scope: CoroutineScope) : ListM
         val body = SaveNuveiAccount(if (live) "LIVE" else "TEST", appCode.trim(), appKey.trim().ifEmpty { null }, clientCode.trim(), clientKey.trim(), percent, enabled)
         return write("Cuenta de Nuvei guardada", conflict = "El cobro con Nuvei todavía no está activado en el servidor de StuvCommerce") {
             api.saveNuveiAccount(body).also { r -> r.getOrNull()?.let { a -> _account.update { a } } }
+        }
+    }
+}
+
+/** Módulo Integraciones: la tienda conecta su pasarela de pago con sus propias credenciales. */
+class IntegrationsModel(private val api: CommerceApi, scope: CoroutineScope) : ListModel<GatewayIntegration>(scope) {
+    override suspend fun fetch() = api.integrations()
+    override fun matches(item: GatewayIntegration, query: String) = item.name.lowercase().contains(query)
+
+    suspend fun save(item: GatewayIntegration, displayName: String, live: Boolean, values: Map<String, String>, enabled: Boolean): String? {
+        if (displayName.trim().length < 2) return "Escribe el nombre que verá quien paga"
+        val typed = values.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
+        item.fields.firstOrNull { it.name !in typed && !(it.hidden && item.configured) }?.let { return "Falta: ${it.label}" }
+        return write("${item.name} guardada", conflict = "No se pudo guardar. Inténtalo de nuevo") {
+            api.saveIntegration(item.provider, SaveIntegration(displayName.trim(), if (live) "LIVE" else "TEST", typed, enabled))
         }
     }
 }
