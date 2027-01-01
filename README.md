@@ -62,6 +62,9 @@ cd iosApp && xcodegen && open iosApp.xcodeproj      # iOS
 
 La sesión se guarda cifrada: Keychain en iPhone y iPad, Keystore en Android, y un archivo cifrado con clave del Llavero (Mac) o del Administrador de credenciales (Windows).
 
+## Web en producción
+Se sirve en `commerce.<dominio>` con el `Dockerfile` de este repo (direcciones de producción por defecto). Una etiqueta `vX.Y.Z` la publica; ver `servidor-app/STUVCOMMERCE-WEB-DESPLIEGUE.md` en `stuvvion-infra`.
+
 ## Requisitos del backend
 - StuvCommerce con CORS (`CORS_ALLOWED_ORIGINS`) para el origen de la web, **solo si** la web se sirve desde otro dominio. Cubre `/store/**` y `/api/**`.
 - Management debe emitir para el comerciante el JWT con `org_id` y `role` que StuvCommerce acepta (issuer de cliente).
