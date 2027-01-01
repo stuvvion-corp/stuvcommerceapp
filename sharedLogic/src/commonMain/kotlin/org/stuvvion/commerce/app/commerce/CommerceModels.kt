@@ -124,3 +124,17 @@ fun parseMoney(text: String): Long? {
     val currency: String, val orders: Long, val salesCents: Long, val refundedOrders: Long, val refundedCents: Long, val byDay: List<DaySales>, val topProducts: List<ProductSales>,
 )
 @Serializable data class SalesReport(val from: String, val to: String, val zone: String, val currencies: List<CurrencySales>)
+
+/** [hidden]: se escribe oculto y el servidor no lo devuelve; vacío al guardar conserva el guardado. */
+@Serializable
+data class IntegrationField(val name: String, val label: String, val hidden: Boolean, val hint: String = "", val value: String = "")
+
+/** Una pasarela de pago que la tienda puede conectar. [callbackUrl] es la dirección de avisos que se registra en la pasarela. */
+@Serializable
+data class GatewayIntegration(
+    val provider: String, val name: String, val description: String, val configured: Boolean, val enabled: Boolean, val displayName: String,
+    val environment: String, val callbackUrl: String, val fields: List<IntegrationField>,
+)
+
+@Serializable
+data class SaveIntegration(val displayName: String, val environment: String, val values: Map<String, String>, val enabled: Boolean)

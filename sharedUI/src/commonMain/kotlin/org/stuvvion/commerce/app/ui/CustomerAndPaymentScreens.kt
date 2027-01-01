@@ -98,7 +98,7 @@ fun PaymentsScreen(model: PaymentsModel, canWrite: Boolean, compact: Boolean) {
             }
         }
         if (st.items.any { it.status == "REVIEW" }) Text(
-            "Un pago por revisar es dinero que Nuvei cobró y no cuadra con el pedido. Devuélvelo desde tu panel de Nuvei y aquí pasará a Devuelto.", color = Brand.Muted,
+            "Un pago por revisar es dinero que la pasarela cobró y no cuadra con el pedido. Devuélvelo desde su panel y aquí pasará a Devuelto.", color = Brand.Muted,
         )
     }
     resolving?.let { p -> ResolvePaymentDialog(model, p) { resolving = null } }

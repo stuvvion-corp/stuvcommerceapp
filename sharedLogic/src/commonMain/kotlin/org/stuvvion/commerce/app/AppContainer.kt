@@ -18,6 +18,7 @@ import org.stuvvion.commerce.app.state.CustomersModel
 import org.stuvvion.commerce.app.state.DiscountsModel
 import org.stuvvion.commerce.app.state.ObservabilityModel
 import org.stuvvion.commerce.app.state.OrdersModel
+import org.stuvvion.commerce.app.state.IntegrationsModel
 import org.stuvvion.commerce.app.state.PaymentsModel
 import org.stuvvion.commerce.app.state.ProductsModel
 import org.stuvvion.commerce.app.state.ShippingModel
@@ -47,6 +48,7 @@ class AppContainer(
     val sales = SalesModel(api)
     val customers = CustomersModel(api, scope)
     val payments = PaymentsModel(api, scope)
+    val integrations = IntegrationsModel(api, scope)
     val observability = ObservabilityModel(api, scope)
     val giftCards = GiftCardsModel(api, scope)
     val pos = PosModel(api)

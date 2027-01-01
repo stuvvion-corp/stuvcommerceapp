@@ -79,9 +79,9 @@ private fun TitledPanel(title: String, modifier: Modifier = Modifier.fillMaxWidt
 @Composable
 private fun AttentionPanel(a: Attention) = TitledPanel("Necesita tu atención") {
     if (a.isEmpty) Text("Nada pendiente.", color = Brand.Muted, fontSize = 14.sp)
-    if (!a.paymentsReady) AttentionLine("Cobro sin configurar", "Tu tienda no puede cobrar. Conecta tu cuenta de Nuvei en Pagos.")
-    if (a.unconfirmedPayments > 0) AttentionLine("Pagos sin confirmar: ${a.unconfirmedPayments}", "Nuvei no confirmó si cobró. Resuélvelos en Pagos.")
-    if (a.paymentsInReview > 0) AttentionLine("Pagos por revisar: ${a.paymentsInReview}", "Cobros que no cuadran con su pedido. Devuélvelos desde tu panel de Nuvei.")
+    if (!a.paymentsReady) AttentionLine("Cobro sin configurar", "Tu tienda no puede cobrar. Revisa tu pasarela en Integraciones o en Pagos.")
+    if (a.unconfirmedPayments > 0) AttentionLine("Pagos sin confirmar: ${a.unconfirmedPayments}", "La pasarela no confirmó si cobró. Resuélvelos en Pagos.")
+    if (a.paymentsInReview > 0) AttentionLine("Pagos por revisar: ${a.paymentsInReview}", "Cobros que no cuadran con su pedido. Devuélvelos desde el panel de tu pasarela.")
     if (a.stuckCheckouts > 0) AttentionLine("Compras detenidas: ${a.stuckCheckouts}", "Continúan solas cuando se resuelve su pago.")
 }
 
@@ -172,7 +172,7 @@ private fun ReasonsPanel(title: String, rows: List<Pair<String, Long>>, empty: S
 }
 
 @Composable
-private fun NoticesPanel(n: NoticeHealth) = TitledPanel("Avisos de Nuvei") {
+private fun NoticesPanel(n: NoticeHealth) = TitledPanel("Avisos de la pasarela") {
     Text(
         if (n.accepted + n.rejected + n.retried == 0L) "No llegó ningún aviso en este periodo."
         else "Recibidos: ${n.accepted}. Rechazados: ${n.rejected}. Por reintentar: ${n.retried}" + (n.lastAcceptedAt?.let { ". Último: ${localTime(it)}" } ?: ""),
