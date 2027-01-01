@@ -1,0 +1,44 @@
+# Web: construir → imagen nginx → ECR → deploy.sh por SSM. Solo al crear una etiqueta vX.Y.Z. Igual que StuvGraph Studio.
+# Necesita las variables del repositorio APP_INSTANCE_ID y AWS_DEPLOY_ROLE_ARN, y que Terraform permita este repositorio.
+name: deploy
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  SERVICE: stuvcommerce-web
+  NODE_ID: ${{ vars.APP_INSTANCE_ID }}
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Pruebas y compilación
+        run: ./gradlew --no-daemon :sharedLogic:jvmTest :sharedUI:jvmTest :webApp:wasmJsBrowserDistribution --console=plain
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: Imagen (linux/arm64, etiqueta inmutable)
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          docker buildx build --platform linux/arm64 -t "${{ steps.ecr.outputs.registry }}/stuvvion/${SERVICE}:${TAG}" --push .
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Desplegar por SSM
+        run: |
+          CMD_ID=$(aws ssm send-command --region "$AWS_REGION" --instance-ids "$NODE_ID" \
+            --document-name AWS-RunShellScript --comment "deploy ${SERVICE} ${TAG}" \
+            --parameters "commands=[\"sudo -u ubuntu /opt/stuvvion/scripts/deploy.sh ${SERVICE} ${TAG}\"]" \
+            --query Command.CommandId --output text)
+          aws ssm wait command-executed --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$NODE_ID"
+          aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$NODE_ID" --query StandardOutputContent --output text
